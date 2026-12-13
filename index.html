@@ -5939,7 +5939,7 @@ async function placeOrder(){
       cartItems=[]; discountAmount=0; customerLatitude=null; customerLongitude=null;
       saveData(); updateCart(); showOrderHistory();
       showOrderConfirmation(order);
-      await vgSendOrderInvoiceEmail(order,customerEmail);
+      try{document.getElementById("order-message")?.insertAdjacentHTML("beforeend",'<div class="payment-note">🧾 Bill (Invoice PDF) delivery hone ke baad aapke Gmail par aayega.</div>');}catch(e){}
       if(typeof window.refreshVedantWalletBalance==="function"){try{await window.refreshVedantWalletBalance();}catch(refreshError){console.warn("Wallet balance refresh after successful payment failed:",refreshError);}}
       return;
     }
@@ -6244,7 +6244,7 @@ async function saveVedantOrder(order,customerEmail){
       message.innerHTML=`<span class="success">✅ यह order पहले से save है। Duplicate entry नहीं बनाई गई।<br>🧾 Order ID: ${escapeHtml(order.id)}</span>`;
       cartItems=[]; discountAmount=0; customerLatitude=null; customerLongitude=null;
       saveData(); updateCart(); showOrderHistory(); showOrderConfirmation(order);
-      await vgSendOrderInvoiceEmail(order,customerEmail);
+      try{document.getElementById("order-message")?.insertAdjacentHTML("beforeend",'<div class="payment-note">🧾 Bill (Invoice PDF) delivery hone ke baad aapke Gmail par aayega.</div>');}catch(e){}
       return;
     }
   }catch(duplicateLookupError){console.warn("Order duplicate pre-check skipped:",duplicateLookupError);}
@@ -6273,7 +6273,7 @@ async function saveVedantOrder(order,customerEmail){
   cartItems=[]; discountAmount=0; customerLatitude=null; customerLongitude=null;
   saveData(); updateCart(); showOrderHistory();
   showOrderConfirmation(order);
-  await vgSendOrderInvoiceEmail(order,customerEmail);
+  try{document.getElementById("order-message")?.insertAdjacentHTML("beforeend",'<div class="payment-note">🧾 Bill (Invoice PDF) delivery hone ke baad aapke Gmail par aayega.</div>');}catch(e){}
 }
 
 function showOrderConfirmation(order){
@@ -26366,3 +26366,66 @@ window.vgReturns={reload:loadMine};
 })();
 </script>
 <!-- ===== /VG RETURNS SYSTEM ===== -->
+
+<!-- ===== VG INVOICE ON DELIVERY : bill email delivered hone par jata hai ===== -->
+<script id="vg-invoice-on-delivery">
+(function(){
+if(window.__vgInvDel)return;window.__vgInvDel=1;
+var CUTOFF=new Date('2026-12-13T00:00:00+05:30').getTime(); /* is date ke baad deliver hue orders par hi bill jayega */
+var busy={};
+function cl(){try{return typeof supabaseClient!=='undefined'?supabaseClient:null}catch(e){return null}}
+function key(id){return 'vgInvDel:'+id}
+function done(id){try{return localStorage.getItem(key(id))==='1'}catch(e){return false}}
+function mark(id,v){try{if(v)localStorage.setItem(key(id),'1');else localStorage.removeItem(key(id))}catch(e){}}
+function toast(t){try{var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:90vw;background:#166534;color:#fff;padding:12px 16px;border-radius:14px;font:700 14px system-ui,sans-serif;z-index:2147483600;box-shadow:0 10px 30px #0006;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove()},5000)}catch(e){}}
+function eligible(o){
+  if(!o||String(o.order_status||'').toLowerCase()!=='delivered')return false;
+  var t=o.delivered_at?new Date(o.delivered_at).getTime():(o.order_date?new Date(o.order_date).getTime():0);
+  return t>=CUTOFF;
+}
+async function sendOne(o){
+  var id=String(o.order_id||o.id||'');if(!id||busy[id]||done(id))return;
+  busy[id]=1;mark(id,true);
+  try{
+    var c=cl();
+    if(typeof window.vgLoadPdf==='function')await window.vgLoadPdf();
+    var inv=Object.assign({},o,{id:id,name:o.customer_name||o.name,phone:o.customer_phone||o.phone,address:o.customer_address||o.address,payment:o.payment_method||o.payment,total:o.total,delivery_charge:o.delivery_charge||0});
+    var blob=await vgCreateInvoicePdf(inv,vgInvoiceLanguage());
+    var bytes=new Uint8Array(await blob.arrayBuffer()),bin='';
+    for(var i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+    var r=await c.functions.invoke('send-order-invoice',{body:{orderId:id,invoicePdfBase64:btoa(bin),language:vgInvoiceLanguage()}});
+    if(r.error)throw r.error;
+    if(!r.data||!r.data.success)throw new Error((r.data&&r.data.error)||'Invoice email confirm nahi hua');
+    toast('📧 Order '+id+' ka bill aapke Gmail par bhej diya gaya.');
+  }catch(e){
+    console.warn('Delivery invoice email failed',e);
+    mark(id,false); /* agli baar dobara try hoga */
+  }
+  delete busy[id];
+}
+async function check(){
+  try{
+    var c=cl();if(!c)return;
+    var a=await c.auth.getSession(),em=String((a.data&&a.data.session&&a.data.session.user&&a.data.session.user.email)||'').toLowerCase();
+    if(!em)return;
+    var r=await c.from('orders').select('*').eq('customer_email',em).eq('order_status','delivered').order('order_date',{ascending:false}).limit(15);
+    if(r.error||!r.data)return;
+    for(var i=0;i<r.data.length;i++){if(eligible(r.data[i]))await sendOne(r.data[i])}
+  }catch(e){console.warn('invoice check',e)}
+}
+var ch=null;
+async function live(){
+  try{
+    var c=cl();if(!c||ch||!c.channel)return;
+    var a=await c.auth.getSession();if(!a.data||!a.data.session)return;
+    ch=c.channel('vg-invoice-on-delivery').on('postgres_changes',{event:'UPDATE',schema:'public',table:'orders'},function(p){
+      var n=p&&p.new;if(n&&String(n.order_status||'').toLowerCase()==='delivered')setTimeout(check,1500);
+    }).subscribe();
+  }catch(e){}
+}
+function start(){setTimeout(function(){live();check()},6000);setInterval(function(){if(!document.hidden){live();check()}},30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)check()})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+window.vgInvoiceOnDelivery={check:check};
+})();
+</script>
+<!-- ===== /VG INVOICE ON DELIVERY ===== -->
