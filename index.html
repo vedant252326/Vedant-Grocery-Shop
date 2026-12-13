@@ -26034,3 +26034,335 @@ html body:not(#bk1):not(#bk2):not(#bk3):not(#fx1):not(#fx2):not(#fx3):not(#fx4):
   try{new MutationObserver(paint).observe(R,{attributes:true,attributeFilter:['data-language','lang']})}catch(e){}
 })();
 </script>
+<!-- ===== VG RETURNS SYSTEM (Return / Complaint) : customer + admin ===== -->
+<style id="vg-returns-css">
+.vgret-box{margin:12px 0 4px;padding:12px;border-radius:16px;background:#fffaf0;border:1.5px solid #f1d58a;color:#2a2410;font-size:14px;text-align:left}
+.vgret-box *{box-sizing:border-box}
+.vgret-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.vgret-row b{display:block;font-size:14px;color:#2a2410}
+.vgret-row small{display:block;font-size:12px;color:#6b5a1e;margin-top:2px}
+.vgret-btn{border:0;border-radius:14px;padding:12px 16px;min-height:44px;font-weight:800;font-size:14px;cursor:pointer;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;box-shadow:0 6px 14px -8px #b45309}
+.vgret-btn.sec{background:#fff;color:#7c4a03;border:1.5px solid #e9c46a;box-shadow:none}
+.vgret-btn.ok{background:linear-gradient(135deg,#16a34a,#15803d)}
+.vgret-btn.bad{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+.vgret-btn.blue{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+.vgret-btn:disabled{opacity:.55}
+.vgret-badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#fef3c7;color:#92400e}
+.vgret-badge.received{background:#dbeafe;color:#1e40af}.vgret-badge.checking{background:#ede9fe;color:#5b21b6}
+.vgret-badge.resolved{background:#dcfce7;color:#166534}.vgret-badge.rejected{background:#fee2e2;color:#991b1b}
+.vgret-tl{display:flex;align-items:flex-start;margin:12px 0 4px}
+.vgret-tl .s{flex:1;text-align:center;position:relative;min-width:0}
+.vgret-tl .s:not(:last-child):after{content:"";position:absolute;top:16px;left:calc(50% + 18px);right:calc(-50% + 18px);height:3px;border-radius:3px;background:#e5e7eb}
+.vgret-tl .s.done:not(:last-child):after{background:#22c55e}
+.vgret-tl .s i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;margin:0 auto 4px;background:#f3f4f6;border:2px solid #e5e7eb;font-size:16px;filter:grayscale(1);opacity:.7}
+.vgret-tl .s.done i{background:#dcfce7;border-color:#22c55e;filter:none;opacity:1}
+.vgret-tl .s.cur i{box-shadow:0 0 0 4px #22c55e33;animation:vgretPulse 1.6s infinite}
+.vgret-tl .s.rej i{background:#fee2e2;border-color:#ef4444;filter:none;opacity:1}
+.vgret-tl .s span{display:block;font-size:11px;font-weight:700;color:#4b5563;line-height:1.2}
+@keyframes vgretPulse{50%{box-shadow:0 0 0 8px #22c55e11}}
+#vgRetOv{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+#vgRetOv.open{display:flex}
+#vgRetOv .sheet{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;color:#1b2a21;border-radius:24px 24px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -14px 40px #0006;font-size:14px}
+@media(min-width:640px){#vgRetOv{align-items:center}#vgRetOv .sheet{border-radius:24px}}
+#vgRetOv .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;position:sticky;top:-16px;background:#fff;padding:6px 0;z-index:2}
+#vgRetOv .hd h3{margin:0;font-size:18px;color:#1b2a21}
+#vgRetOv .x{border:0;background:#f3f4f6;width:38px;height:38px;border-radius:50%;font-size:18px;cursor:pointer;color:#111}
+#vgRetOv label.lb{display:block;font-weight:800;margin:14px 0 6px;color:#1b2a21}
+#vgRetOv .it{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1.5px solid #e5e7eb;border-radius:14px;margin-bottom:8px;cursor:pointer;background:#fff;color:#1b2a21}
+#vgRetOv .it.on{border-color:#16a34a;background:#f0fdf4}
+#vgRetOv .it input{width:20px;height:20px;accent-color:#16a34a;flex:0 0 auto}
+#vgRetOv .it span{flex:1;min-width:0;word-break:break-word}
+#vgRetOv .chips{display:flex;flex-wrap:wrap;gap:8px}
+#vgRetOv .chip{padding:10px 14px;border-radius:999px;border:1.5px solid #e5e7eb;background:#fff;font-weight:700;font-size:13px;cursor:pointer;color:#1b2a21}
+#vgRetOv .chip.on{background:#16a34a;border-color:#16a34a;color:#fff}
+#vgRetOv textarea{width:100%;min-height:96px;border:1.5px solid #d1d5db;border-radius:14px;padding:12px;font:inherit;font-size:15px;color:#111;background:#fff;resize:vertical}
+#vgRetOv .ph{display:flex;flex-wrap:wrap;gap:10px}
+#vgRetOv .ph .th{position:relative;width:76px;height:76px;border-radius:14px;overflow:hidden;border:1.5px solid #e5e7eb}
+#vgRetOv .ph .th img{width:100%;height:100%;object-fit:cover;display:block}
+#vgRetOv .ph .th button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:12px;cursor:pointer}
+#vgRetOv .add{width:76px;height:76px;border-radius:14px;border:2px dashed #16a34a;display:grid;place-items:center;color:#16a34a;font-weight:800;font-size:12px;text-align:center;cursor:pointer;background:#f0fdf4}
+#vgRetOv .add input{display:none}
+#vgRetOv .hint{font-size:12px;color:#6b7280;margin-top:6px}
+#vgRetOv .err{color:#b91c1c;font-weight:700;font-size:13px;margin-top:10px;min-height:18px}
+#vgRetOv .kv{padding:10px 12px;border-radius:12px;background:#f4f8f5;margin-top:8px;word-break:break-word}
+#vgRetOv .kv b{display:block;font-size:12px;color:#5d6e64;margin-bottom:2px}
+#vgRetOv .imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+#vgRetOv .imgs img,.vgret-ac .imgs img{width:84px;height:84px;object-fit:cover;border-radius:12px;border:1px solid #d1d5db;cursor:zoom-in}
+#vgRetLb{position:fixed;inset:0;z-index:2147483200;background:#000d;display:none;align-items:center;justify-content:center;padding:14px}
+#vgRetLb.open{display:flex}#vgRetLb img{max-width:100%;max-height:100%;border-radius:12px}
+#vgRetProfile{margin:14px 0;padding:12px;border-radius:16px;background:#fffaf0;border:1.5px solid #f1d58a;color:#2a2410}
+#vgRetProfile h4{margin:0 0 8px;font-size:15px}
+#vgRetProfile .pr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px dashed #e9c46a;cursor:pointer}
+#vgRetProfile .pr:first-of-type{border-top:0}
+/* ---- admin ---- */
+#vgReturnsAdminBtn{order:6}
+#vgRetAdminSection{margin:16px 0;padding:14px;border:1px solid var(--border,#ddd);border-radius:18px;background:var(--surface,#fff);color:#1b2a21}
+#vgRetAdminSection h3{margin:0 0 8px}
+.vgret-fl{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}
+.vgret-fl button{flex:0 0 auto;padding:9px 14px;border-radius:999px;border:1.5px solid #d1d5db;background:#fff;font-weight:800;font-size:13px;cursor:pointer;color:#1b2a21}
+.vgret-fl button.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.vgret-ac{padding:12px;margin:0 0 12px;border:1.5px solid #e5e7eb;border-radius:16px;background:#fff;color:#1b2a21;font-size:14px;box-shadow:0 4px 12px -8px #0006}
+.vgret-ac .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.vgret-ac .top b{font-size:16px;word-break:break-all}
+.vgret-ac .kv{padding:8px 10px;border-radius:12px;background:#f4f8f5;margin-top:6px;word-break:break-word}
+.vgret-ac .kv small{display:block;font-size:11px;font-weight:700;color:#5d6e64}
+.vgret-ac .imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.vgret-ac input,.vgret-ac select{width:100%;margin-top:8px;padding:11px;border:1.5px solid #d1d5db;border-radius:12px;font:inherit;font-size:14px;color:#111;background:#fff}
+.vgret-ac .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.vgret-ac .acts .vgret-btn{width:100%;padding:12px 8px}
+</style>
+<script id="vg-returns-js">
+(function(){
+if(window.__vgReturns)return;window.__vgReturns=1;
+var RETURN_DAYS=7,MAX_PHOTOS=4;
+var STEPS=[['requested','Requested','📝'],['received','Received','📥'],['checking','Checking','🔍'],['resolved','Resolved','✅']];
+var LABEL={requested:'Return Requested',received:'Received',checking:'Checking',resolved:'Resolved',rejected:'Rejected'};
+var REASONS=['Item damaged / kharab','Galat item aaya','Quality / expiry ki problem','Item kam / missing','Weight / quantity kam','Dusri problem'];
+var S={mine:{},loaded:false,tableMissing:false,admin:[],filter:'all',adminOpen:false};
+var F=null;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+function cl(){try{return typeof supabaseClient!=='undefined'?supabaseClient:null}catch(e){return null}}
+function say(m){try{if(typeof window.stvnAlert==='function')return window.stvnAlert(m)}catch(e){}alert(m)}
+function fdate(d){try{return new Date(d).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return''}}
+function getOrder(id){try{return (window.stvnCustomerOrdersById||{})[id]||null}catch(e){return null}}
+function parseItems(o){var it=o&&o.items;if(typeof it==='string'){try{it=JSON.parse(it)}catch(e){it=[]}}return Array.isArray(it)?it:[]}
+function qtyText(x){try{if(typeof formatQuantity==='function')return String(formatQuantity(Object.assign({},x,{quantity:Number(x.quantity!=null?x.quantity:(x.qty!=null?x.qty:1))})))}catch(e){}return String(x.quantity!=null?x.quantity:(x.qty!=null?x.qty:1))}
+function timeline(st){
+  var arr=STEPS,idx=0;
+  if(st==='rejected'){arr=[STEPS[0],['rejected','Rejected','❌']];idx=1}
+  else{arr.forEach(function(s,i){if(s[0]===st)idx=i})}
+  return '<div class="vgret-tl">'+arr.map(function(s,i){
+    var c=st==='rejected'?(i===0?'done':'rej'):(i<idx?'done':(i===idx?'done cur':''));
+    if(st==='resolved'&&i===idx)c='done';
+    return '<div class="s '+c+'"><i>'+s[2]+'</i><span>'+s[1]+'</span></div>'}).join('')+'</div>';
+}
+/* ---------- CUSTOMER: load my returns ---------- */
+async function loadMine(){
+  var c=cl();if(!c)return;
+  try{
+    var a=await c.auth.getSession(),em=String((a.data&&a.data.session&&a.data.session.user&&a.data.session.user.email)||'').toLowerCase();
+    if(!em){S.mine={};S.loaded=true;return}
+    var r=await c.from('return_requests').select('*').eq('customer_email',em).order('created_at',{ascending:false});
+    if(r.error){if(/relation|does not exist|schema cache|42P01/i.test(r.error.message||r.error.code||''))S.tableMissing=true;console.warn('returns',r.error);return}
+    var m={};(r.data||[]).forEach(function(x){if(!m[x.order_id])m[x.order_id]=x});
+    S.mine=m;S.loaded=true;S.tableMissing=false;
+  }catch(e){console.warn('returns load',e)}
+  decorate();profileBlock();
+}
+function boxHtml(id,order){
+  var r=S.mine[id];
+  if(r){
+    return '<div class="vgret-row"><div><b>↩️ Return / Complaint</b><small>'+esc(fdate(r.created_at))+'</small></div><span class="vgret-badge '+esc(r.status)+'">'+esc(LABEL[r.status]||r.status)+'</span></div>'+timeline(r.status)+
+    (r.resolution&&r.status==='resolved'?'<div class="hint" style="margin:6px 0;font-weight:700;color:#166534">✅ '+esc(r.resolution)+'</div>':'')+
+    '<button type="button" class="vgret-btn sec" style="width:100%;margin-top:8px" data-vgret="detail" data-id="'+esc(id)+'">📄 Details dekhein</button>';
+  }
+  var base=(order&&(order.delivered_at||order.order_date))||null,days=base?(Date.now()-new Date(base).getTime())/864e5:0;
+  if(base&&days>RETURN_DAYS)return '<div class="vgret-row"><div><b>↩️ Return</b><small>Return ka samay ('+RETURN_DAYS+' din) khatam ho gaya. Madad ke liye Customer Care se baat karein.</small></div></div>';
+  return '<div class="vgret-row"><div><b>Koi problem hai?</b><small>Delivery ke '+RETURN_DAYS+' din tak return / complaint kar sakte hain</small></div><button type="button" class="vgret-btn" data-vgret="new" data-id="'+esc(id)+'">↩️ Return / Complaint</button></div>';
+}
+function decorate(){
+  var seen=[];
+  document.querySelectorAll('#order-history .history-item,#page-orders .history-item').forEach(function(card){
+    if(seen.indexOf(card)>-1)return;seen.push(card);
+    var t=card.textContent||'',m=t.match(/Order ID:?\s*([A-Za-z0-9_\-#]+)/i);if(!m)return;
+    var id=m[1],o=getOrder(id),st=String((o&&o.order_status)||'').toLowerCase();
+    if(!st&&/Order Status:\s*DELIVERED/i.test(t))st='delivered';
+    var ex=card.querySelector('.vgret-box');
+    if(st!=='delivered'){if(ex)ex.remove();return}
+    var html=boxHtml(id,o),sig=html;
+    if(ex&&ex.getAttribute('data-sig')===sig)return;
+    var b=document.createElement('div');b.className='vgret-box';b.setAttribute('data-sig',sig);b.innerHTML=html;
+    if(ex)ex.replaceWith(b);else{var del=card.querySelector('.stvn-my-orders-delete');if(del)card.insertBefore(b,del);else card.appendChild(b)}
+  });
+}
+function profileBlock(){
+  var sec=$('stvnProfileSectionOrders');if(!sec)return;
+  var b=$('vgRetProfile');if(!b){b=document.createElement('div');b.id='vgRetProfile';sec.appendChild(b)}
+  var ids=Object.keys(S.mine),h='<h4>↩️ Meri Return / Complaints</h4>';
+  if(!ids.length)h+='<div class="hint" style="font-size:13px">Abhi koi return request nahi hai. Delivered order par "Return / Complaint" button se request karein.</div>';
+  else h+=ids.map(function(id){var r=S.mine[id];return '<div class="pr" data-vgret="detail" data-id="'+esc(id)+'"><div><b>Order '+esc(id)+'</b><br><small>'+esc(fdate(r.created_at))+'</small></div><span class="vgret-badge '+esc(r.status)+'">'+esc(LABEL[r.status]||r.status)+'</span></div>'}).join('');
+  h+='<button type="button" class="vgret-btn" style="width:100%;margin-top:10px" data-vgret="goorders">📦 Orders mein jaakar Return karein</button>';
+  if(b.getAttribute('data-sig')!==h){b.setAttribute('data-sig',h);b.innerHTML=h}
+}
+/* ---------- modal ---------- */
+function modal(){
+  var o=$('vgRetOv');if(o)return o;
+  o=document.createElement('div');o.id='vgRetOv';o.innerHTML='<div class="sheet" id="vgRetSheet"></div>';
+  document.body.appendChild(o);
+  o.addEventListener('click',function(e){if(e.target===o)closeM()});
+  var lb=document.createElement('div');lb.id='vgRetLb';lb.innerHTML='<img alt="">';document.body.appendChild(lb);
+  lb.addEventListener('click',function(){lb.classList.remove('open')});
+  return o;
+}
+function closeM(){var o=$('vgRetOv');if(o)o.classList.remove('open');F=null}
+function openM(html){modal();$('vgRetSheet').innerHTML=html;$('vgRetOv').classList.add('open');$('vgRetSheet').scrollTop=0}
+function formHtml(){
+  var o=F.order,items=parseItems(o);
+  var h='<div class="hd"><h3>↩️ Return / Complaint</h3><button type="button" class="x" data-vgret="close">✕</button></div>'+
+  '<div class="hint">Order <b>'+esc(F.id)+'</b></div>'+
+  '<label class="lb">1. Kaunsa item return karna hai?</label>';
+  if(!items.length)h+='<div class="hint">Is order ke item details nahi mile — neeche complaint mein item ka naam likhein.</div>';
+  items.forEach(function(x,i){h+='<label class="it'+(F.sel[i]?' on':'')+'"><input type="checkbox" data-vgret="item" data-i="'+i+'"'+(F.sel[i]?' checked':'')+'><span>'+esc(x.name||x.product||'Item')+' × '+esc(qtyText(x))+'</span></label>'});
+  h+='<label class="lb">2. Problem kya hai?</label><div class="chips">'+REASONS.map(function(r){return '<button type="button" class="chip'+(F.reason===r?' on':'')+'" data-vgret="reason" data-r="'+esc(r)+'">'+esc(r)+'</button>'}).join('')+'</div>'+
+  '<label class="lb">3. Complaint likhein</label><textarea id="vgRetText" maxlength="600" placeholder="Kya problem hui, thoda detail mein likhein…">'+esc(F.text)+'</textarea>'+
+  '<label class="lb">4. Photo lagayein (max '+MAX_PHOTOS+')</label><div class="ph">'+
+  F.photos.map(function(p,i){return '<div class="th"><img src="'+esc(p)+'" alt=""><button type="button" data-vgret="rmph" data-i="'+i+'">✕</button></div>'}).join('')+
+  (F.photos.length<MAX_PHOTOS?'<label class="add">📷<br>Add<input type="file" accept="image/*" multiple data-vgret="file"></label>':'')+
+  '</div><div class="hint">Saaf photo se return jaldi approve hota hai.</div>'+
+  '<div class="err" id="vgRetErr"></div>'+
+  '<button type="button" class="vgret-btn ok" style="width:100%;margin-top:6px" id="vgRetSubmit" data-vgret="submit">📨 Return Request Bhejein</button>';
+  return h;
+}
+function paintForm(){var sc=$('vgRetSheet').scrollTop;$('vgRetSheet').innerHTML=formHtml();$('vgRetSheet').scrollTop=sc}
+function newReturn(id){
+  var o=getOrder(id)||{order_id:id};
+  F={id:id,order:o,sel:{},reason:'',text:'',photos:[]};
+  openM(formHtml());
+}
+function detail(id){
+  var r=S.mine[id];if(!r)return;
+  var items=Array.isArray(r.items)?r.items:[],ph=Array.isArray(r.photos)?r.photos:[];
+  openM('<div class="hd"><h3>📄 Return Details</h3><button type="button" class="x" data-vgret="close">✕</button></div>'+
+  '<div class="vgret-row"><b>Order '+esc(r.order_id)+'</b><span class="vgret-badge '+esc(r.status)+'">'+esc(LABEL[r.status]||r.status)+'</span></div>'+timeline(r.status)+
+  (r.status==='rejected'?'':'')+
+  (r.admin_note||r.resolution?'<div class="kv"><b>Shop ka jawab</b>'+(r.resolution?esc(r.resolution)+'<br>':'')+esc(r.admin_note||'')+'</div>':'')+
+  '<div class="kv"><b>Items</b>'+(items.length?items.map(function(x){return esc(x.name)+' × '+esc(x.qty)}).join('<br>'):'—')+'</div>'+
+  '<div class="kv"><b>Problem</b>'+esc(r.reason)+'</div>'+
+  '<div class="kv"><b>Complaint</b>'+esc(r.complaint||'—')+'</div>'+
+  (ph.length?'<div class="imgs">'+ph.map(function(p){return '<img src="'+esc(p)+'" data-vgret="zoom" alt="">'}).join('')+'</div>':'')+
+  '<div class="hint" style="margin-top:10px">Request time: '+esc(fdate(r.created_at))+'</div>');
+}
+function compress(file){return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var m=900,k=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.72))};im.onerror=function(){rej(new Error('Photo padh nahi paye'))};im.src=fr.result};fr.onerror=function(){rej(new Error('Photo padh nahi paye'))};fr.readAsDataURL(file)})}
+async function submit(){
+  var err=$('vgRetErr'),btn=$('vgRetSubmit');
+  var items=parseItems(F.order),sel=[];
+  items.forEach(function(x,i){if(F.sel[i])sel.push({name:String(x.name||x.product||'Item'),qty:qtyText(x),price:Number(x.price)||null})});
+  F.text=($('vgRetText')||{}).value||F.text;
+  if(items.length&&!sel.length){err.textContent='Kam se kam ek item chunein.';return}
+  if(!F.reason){err.textContent='Problem ka karan chunein.';return}
+  if(F.text.trim().length<10){err.textContent='Complaint thodi detail mein likhein (kam se kam 10 akshar).';return}
+  if(!F.photos.length&&F.reason!==REASONS[3]){err.textContent='Kam se kam 1 photo lagana zaroori hai.';return}
+  var c=cl();if(!c){err.textContent='Server connect nahi hua, dobara try karein.';return}
+  btn.disabled=true;btn.textContent='⏳ Bhej rahe hain…';err.textContent='';
+  try{
+    var u=await c.auth.getUser();if(u.error)throw u.error;
+    var us=u.data.user,em=String(us.email||'').toLowerCase();if(!em)throw new Error('Pehle login karein.');
+    var o=F.order;
+    var row={order_id:String(F.id),user_id:us.id,customer_email:em,customer_name:o.customer_name||o.name||null,customer_phone:o.customer_phone||o.phone||null,customer_address:o.address||o.customer_address||null,order_total:Number(o.total)||null,items:sel,reason:F.reason,complaint:F.text.trim(),photos:F.photos,status:'requested'};
+    var r=await c.from('return_requests').insert([row]);
+    if(r.error){
+      if(/relation|does not exist|schema cache/i.test(r.error.message||''))throw new Error('Return system ka SQL setup abhi nahi hua (admin ko return_requests.sql run karna hai).');
+      if(/duplicate|unique/i.test(r.error.message||''))throw new Error('Is order ki return request pehle se bhej di gayi hai.');
+      throw r.error;
+    }
+    closeM();await loadMine();
+    say('✅ Return request bhej di gayi. Hum jaldi check karenge — status My Orders mein dikhta rahega.');
+  }catch(e){err.textContent='❌ '+(e.message||'Request nahi gayi, dobara try karein.');btn.disabled=false;btn.textContent='📨 Return Request Bhejein'}
+}
+/* ---------- ADMIN ---------- */
+function isAdmin(){return !!window.__stvnOwnerAdminAuthorized}
+async function adminLoad(){
+  var c=cl();if(!c||!isAdmin())return;
+  var r=await c.from('return_requests').select('*').order('created_at',{ascending:false}).limit(300);
+  var msg=$('vgRetAdminMsg');
+  if(r.error){if(msg)msg.textContent=/relation|does not exist|schema cache/i.test(r.error.message||'')?'⚠️ return_requests table nahi mili — return_requests.sql Supabase mein run karein.':'❌ '+r.error.message;return}
+  S.admin=r.data||[];
+  var n=S.admin.filter(function(x){return x.status==='requested'}).length,b=$('vgReturnsAdminBtn');
+  if(b)b.textContent='↩️ Returns'+(n?' ('+n+')':'');
+  if(S.adminOpen)adminPaint();
+}
+function adminPaint(){
+  var list=$('vgRetAdminList');if(!list)return;
+  var cnt={all:S.admin.length};['requested','received','checking','resolved','rejected'].forEach(function(k){cnt[k]=S.admin.filter(function(x){return x.status===k}).length});
+  var fl=[['all','All'],['requested','New'],['received','Received'],['checking','Checking'],['resolved','Resolved'],['rejected','Rejected']];
+  var msg=$('vgRetAdminMsg');if(msg)msg.textContent=S.admin.length?'':'Abhi koi return request nahi aayi.';
+  var rows=S.admin.filter(function(x){return S.filter==='all'||x.status===S.filter});
+  $('vgRetAdminFl').innerHTML=fl.map(function(f){return '<button type="button" class="'+(S.filter===f[0]?'on':'')+'" data-vgret="afilter" data-f="'+f[0]+'">'+f[1]+' ('+(cnt[f[0]]||0)+')</button>'}).join('');
+  list.innerHTML=rows.map(function(r){
+    var items=Array.isArray(r.items)?r.items:[],ph=Array.isArray(r.photos)?r.photos:[],st=r.status,a='';
+    var Bt=function(to,txt,cls){return '<button type="button" class="vgret-btn '+cls+'" data-vgret="aset" data-id="'+esc(r.id)+'" data-to="'+to+'">'+txt+'</button>'};
+    if(st==='requested')a=Bt('received','📥 Received','blue')+Bt('rejected','❌ Reject','bad');
+    else if(st==='received')a=Bt('checking','🔍 Checking','blue')+Bt('rejected','❌ Reject','bad');
+    else if(st==='checking')a=Bt('resolved','✅ Resolved','ok')+Bt('rejected','❌ Reject','bad');
+    else a=Bt('checking','🔄 Wapas Checking','sec');
+    return '<div class="vgret-ac" data-rid="'+esc(r.id)+'"><div class="top"><b>#'+esc(r.order_id)+'</b><span class="vgret-badge '+esc(st)+'">'+esc(LABEL[st]||st)+'</span></div>'+
+    timeline(st)+
+    '<div class="kv"><small>Customer</small>'+esc(r.customer_name||'—')+' · '+(r.customer_phone?'<a href="tel:'+esc(r.customer_phone)+'">'+esc(r.customer_phone)+'</a>':'—')+'<br>'+esc(r.customer_email||'')+'</div>'+
+    '<div class="kv"><small>Items</small>'+(items.length?items.map(function(x){return esc(x.name)+' × '+esc(x.qty)}).join('<br>'):'—')+'</div>'+
+    '<div class="kv"><small>Problem</small>'+esc(r.reason)+'</div>'+
+    '<div class="kv"><small>Complaint</small>'+esc(r.complaint||'—')+'</div>'+
+    (ph.length?'<div class="imgs">'+ph.map(function(p){return '<img src="'+esc(p)+'" data-vgret="zoom" alt="">'}).join('')+'</div>':'')+
+    '<div class="hint" style="font-size:12px;color:#6b7280;margin-top:8px">'+esc(fdate(r.created_at))+(r.order_total?' · Order ₹'+esc(r.order_total):'')+'</div>'+
+    '<select data-f="res"><option value="">Resolution chunein (Resolved ke liye)</option>'+['Refund diya gaya','Replacement bheja jayega','Next order mein adjust','Pickup karke paisa wapas'].map(function(o){return '<option'+(r.resolution===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'+
+    '<input data-f="note" maxlength="300" placeholder="Customer ko note (optional)" value="'+esc(r.admin_note||'')+'">'+
+    '<div class="acts">'+a+'</div></div>'}).join('');
+}
+async function adminSet(id,to,card){
+  var c=cl();if(!c)return;
+  var res=card.querySelector('[data-f=res]').value,note=card.querySelector('[data-f=note]').value.trim();
+  if(to==='resolved'&&!res){say('Resolved karne se pehle Resolution chunein.');return}
+  if(to==='rejected'&&!note){say('Reject karne ka karan note mein likhein.');return}
+  var now=new Date().toISOString(),p={status:to,updated_at:now,admin_note:note||null,resolution:res||null};
+  if(to==='received')p.received_at=now;if(to==='checking')p.checking_at=now;if(to==='resolved')p.resolved_at=now;
+  var r=await c.from('return_requests').update(p).eq('id',id).select('id');
+  if(r.error||!r.data||!r.data.length){say('❌ Update nahi hua: '+((r.error&&r.error.message)||'permission nahi mili'));return}
+  adminLoad();
+}
+function ensureAdminUI(){
+  if($('vgReturnsAdminBtn'))return;
+  var rb=$('vgrAdminBtn'),anchor=rb||(Date.now()-T0>5000?$('admin-sound-email-toggle'):null);
+  if(!anchor||!anchor.parentElement)return;
+  var btn=document.createElement('button');btn.type='button';btn.id='vgReturnsAdminBtn';btn.className='admin-btn';btn.textContent='↩️ Returns';
+  anchor.insertAdjacentElement('afterend',btn);
+  var sec=document.createElement('section');sec.id='vgRetAdminSection';sec.hidden=true;
+  sec.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>↩️ Return Requests</h3><button type="button" class="admin-btn" id="vgRetRefresh">🔄 Refresh</button></div><div id="vgRetAdminFl" class="vgret-fl"></div><div class="admin-small" id="vgRetAdminMsg">Loading…</div><div id="vgRetAdminList"></div>';
+  var os=$('adminOrdersSection');
+  if(os&&os.parentNode)os.parentNode.insertBefore(sec,os);else anchor.parentElement.parentElement.appendChild(sec);
+  btn.addEventListener('click',function(){sec.hidden=!sec.hidden;S.adminOpen=!sec.hidden;if(S.adminOpen){adminLoad().then(adminPaint);sec.scrollIntoView({behavior:'smooth',block:'nearest'})}});
+  $('vgRetRefresh').addEventListener('click',adminLoad);
+  adminLoad();
+}
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest&&e.target.closest('[data-vgret]');if(!t)return;
+  var a=t.getAttribute('data-vgret'),id=t.getAttribute('data-id');
+  if(a==='new'){if(S.tableMissing){say('Return system abhi setup ho raha hai. Thodi der baad try karein.');return}newReturn(id)}
+  else if(a==='detail')detail(id);
+  else if(a==='close')closeM();
+  else if(a==='reason'){F.text=($('vgRetText')||{}).value||F.text;F.reason=t.getAttribute('data-r');paintForm()}
+  else if(a==='rmph'){F.text=($('vgRetText')||{}).value||F.text;F.photos.splice(Number(t.getAttribute('data-i')),1);paintForm()}
+  else if(a==='submit')submit();
+  else if(a==='zoom'){var lb=$('vgRetLb');if(lb){lb.querySelector('img').src=t.src;lb.classList.add('open')}}
+  else if(a==='goorders'){try{document.getElementById('stvnProfileModal').classList.remove('open')}catch(x){}if(typeof window.showPage==='function')window.showPage('orders')}
+  else if(a==='afilter'){S.filter=t.getAttribute('data-f');adminPaint()}
+  else if(a==='aset'){var card=t.closest('.vgret-ac');adminSet(id,t.getAttribute('data-to'),card)}
+});
+document.addEventListener('change',async function(e){
+  var t=e.target;if(!t.getAttribute)return;var a=t.getAttribute('data-vgret');
+  if(a==='item'){F.sel[t.getAttribute('data-i')]=t.checked;t.closest('.it').classList.toggle('on',t.checked)}
+  else if(a==='file'&&F){
+    F.text=($('vgRetText')||{}).value||F.text;
+    var fs=[].slice.call(t.files||[]).slice(0,MAX_PHOTOS-F.photos.length);
+    try{for(var i=0;i<fs.length;i++)F.photos.push(await compress(fs[i]))}catch(x){say('❌ '+x.message)}
+    t.value='';if(F)paintForm();
+  }
+});
+/* ---------- boot ---------- */
+var T0=Date.now();
+function tick(){try{decorate();profileBlock();ensureAdminUI()}catch(e){}}
+function start(){
+  tick();
+  var h=$('order-history');
+  try{new MutationObserver(function(){decorate()}).observe(h||document.body,{childList:true,subtree:!h})}catch(e){}
+  setInterval(tick,2000);
+  loadMine();setInterval(function(){if(!document.hidden){loadMine();if(isAdmin())adminLoad()}},30000);
+  var c=cl();
+  if(c&&c.channel){try{c.channel('vg-returns-live').on('postgres_changes',{event:'*',schema:'public',table:'return_requests'},function(){loadMine();if(isAdmin())adminLoad()}).subscribe()}catch(e){}}
+  window.addEventListener('focus',loadMine);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+window.vgReturns={reload:loadMine};
+})();
+</script>
+<!-- ===== /VG RETURNS SYSTEM ===== -->
