@@ -9782,6 +9782,7 @@ function modernUIInit(){
     if(page==="cart"&&currentPage&&currentPage!=="cart")window.stvnCartReturnPage=currentPage;
     else if(page!=="cart"&&page!=="checkout")window.stvnCartReturnPage=page;
     if(page==="admin"){
+      if(typeof window.vgStaffGate==="function"&&!(window.vgStaffUnlocked&&window.vgStaffUnlocked("admin"))){window.vgStaffGate("admin").then(function(ok){if(ok)window.showPage("admin")});return;}
       const sessionPromise=supabaseClient.auth.getSession();
       // Hide the admin route immediately unless the current Supabase session is the owner.
       if(!window.__stvnOwnerAdminAuthorized){
@@ -24008,13 +24009,11 @@ async function onSession(session){
   try{await loadMe()}catch(e){S.me=null}
   ensureMenu();
   if(S.me){
-    lsSet(MODE_KEY,"rider");
-    try{await loadDash(true)}catch(e){}
-    startPolling();
-    openOverlay();
+    if(window.vgStaffUnlocked&&window.vgStaffUnlocked("rider")){lsSet(MODE_KEY,"rider");try{await loadDash(true)}catch(e){}startPolling();openOverlay();}
+    else{lsDel(MODE_KEY);bootOff();if(lsGet("vgRiderSignup")==="1"){lsDel("vgRiderSignup");window.vgStaffGate("rider").then(function(ok){if(ok){lsSet(MODE_KEY,"rider");loadDash(true).then(function(){startPolling();openOverlay()})}})}}
   }else{
     lsDel(MODE_KEY);bootOff();
-    if(lsGet("vgRiderSignup")==="1"){lsDel("vgRiderSignup");openRegister()}
+    if(lsGet("vgRiderSignup")==="1"){lsDel("vgRiderSignup");window.vgStaffGate("rider").then(function(ok){if(ok)openRegister()})}
   }
 }
 function openRegister(){
@@ -24040,9 +24039,10 @@ async function onMenuClick(){
   try{if(typeof window.stvnSetProfileMenuOpen==="function")window.stvnSetProfileMenuOpen(false)}catch(e){}
   var c=sb();if(!c)return;
   var s=await c.auth.getSession();var session=s&&s.data&&s.data.session;
+  if(!(session&&session.user)){var vgOkL=await window.vgStaffGate("rider");if(!vgOkL)return;s=await c.auth.getSession();session=s&&s.data&&s.data.session}
   if(session&&session.user){
     if(!S.uid||S.uid!==session.user.id){S.uid=session.user.id;S.email=String(session.user.email||"").toLowerCase();await loadMe();ensureMenu()}
-    if(S.me){startPolling();openOverlay()}else openRegister();
+    var vgOkG=await window.vgStaffGate("rider");if(!vgOkG)return;if(S.me){startPolling();openOverlay()}else openRegister();
     return;
   }
   lsSet("vgRiderSignup","1");
@@ -24339,7 +24339,7 @@ function init(){
     },0);
   });
   ensureMenu();setInterval(ensureMenu,3000);setInterval(watchdog,3000);setInterval(chatTick,2500);
-  try{if(/rider-signup/.test(location.hash)){lsSet("vgRiderSignup","1");setTimeout(function(){if(!S.uid&&typeof window.stvnRequireCustomerLogin==="function")window.stvnRequireCustomerLogin({message:"Rider account ke liye pehle apne Gmail se sign in karo.",action:{type:"page",page:"home"}});else if(S.uid&&!S.me)openRegister()},1800)}}catch(e){}
+  try{if(/rider-signup/.test(location.hash)){lsSet("vgRiderSignup","1");setTimeout(function(){if(!S.uid&&typeof window.stvnRequireCustomerLogin==="function")window.stvnRequireCustomerLogin({message:"Rider account ke liye pehle apne Gmail se sign in karo.",action:{type:"page",page:"home"}});else if(S.uid&&!S.me)window.vgStaffGate("rider").then(function(ok){if(ok)openRegister()})},1800)}}catch(e){}
   A.t=setInterval(adminLoop,6000);
   setTimeout(bootOff,7000);
 }
@@ -26429,3 +26429,283 @@ window.vgInvoiceOnDelivery={check:check};
 })();
 </script>
 <!-- ===== /VG INVOICE ON DELIVERY ===== -->
+
+<!-- ===== VG STAFF ACCESS : #admin / #rider link + Mobile number + PIN ===== -->
+<style id="vg-staff-css">
+html:not(.vg-rider-ok) #vgMenuRider,html:not(.vg-rider-ok) .vga-rider{display:none!important}
+#vgPinOv{position:fixed;inset:0;z-index:2147483500;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(120% 90% at 50% 0,#3b1d8f,#120a2e 70%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-y:auto}
+#vgPinOv.rider{background:radial-gradient(120% 90% at 50% 0,#0f7a3a,#062a15 70%)}
+#vgPinOv .box{width:100%;max-width:340px;text-align:center;padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px))}
+#vgPinOv .ic{font-size:44px;margin-bottom:4px}
+#vgPinOv h2{margin:0;font-size:22px;color:#ffe08a}
+#vgPinOv p{margin:6px 0 16px;font-size:14px;color:#e9e4ff;opacity:.9}
+#vgPinOv .dots{display:flex;justify-content:center;gap:12px;margin:6px 0 10px}
+#vgPinOv .dots i{width:16px;height:16px;border-radius:50%;border:2px solid #ffe08a;display:block}
+#vgPinOv .dots i.on{background:#ffe08a}
+#vgPinOv .msg{min-height:22px;font-weight:800;font-size:14px;color:#ffb4b4;margin-bottom:8px}
+#vgPinOv .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#vgPinOv .pad button{height:64px;border-radius:20px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font-size:26px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#vgPinOv .pad button:active{background:rgba(255,255,255,.28)}
+#vgPinOv .pad .go,#vgPinOv .nx{background:linear-gradient(135deg,#f5c542,#e0a100);color:#1b1230;border:0}
+#vgPinOv .ph{width:100%;box-sizing:border-box;padding:16px;border-radius:16px;border:2px solid #ffe08a;background:rgba(255,255,255,.12);color:#fff;font-size:22px;font-weight:800;letter-spacing:2px;text-align:center;outline:0}
+#vgPinOv .ph::placeholder{color:#ffffff88;letter-spacing:0;font-size:16px;font-weight:600}
+#vgPinOv .nx{width:100%;margin-top:12px;height:54px;border-radius:16px;font-size:17px;font-weight:900;cursor:pointer}
+#vgPinOv .bk{margin-top:14px;background:none;border:0;color:#ffe08a;font-weight:700;font-size:14px;cursor:pointer;text-decoration:underline}
+#vgPinOv .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px;cursor:pointer}
+#vgPinOv .shake{animation:vgShake .35s}
+@keyframes vgShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#vgStaffBox{margin:10px 0 14px;padding:12px;border-radius:16px;border:1.5px solid #d9cdf7;background:#faf7ff;color:#1b1230}
+#vgStaffBox h4{margin:0 0 4px;font-size:16px}
+#vgStaffBox small{display:block;color:#5d5878;font-size:12px;line-height:1.4}
+#vgStaffBox input{width:100%;margin-top:8px;padding:12px;border:1.5px solid #d1d5db;border-radius:12px;font:inherit;font-size:15px;color:#111;background:#fff;box-sizing:border-box}
+#vgStaffBox .b{border:0;border-radius:12px;padding:12px 14px;min-height:44px;font-weight:800;font-size:14px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#16a34a,#15803d)}
+#vgStaffBox .b.s{background:#fff;color:#3b1d8f;border:1.5px solid #cdbff2}
+#vgStaffBox .b.r{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+#vgStaffBox .b.p{background:linear-gradient(135deg,#6f42c1,#3b1d8f)}
+#vgStaffBox .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#vgStaffBox .st{padding:10px;margin-top:8px;border:1px solid #e3d9fb;border-radius:12px;background:#fff;word-break:break-word}
+#vgStaffBox .st b{font-size:14px}
+#vgStaffBox .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#dcfce7;color:#166534;margin-left:6px}
+#vgStaffBox .tag.off{background:#fee2e2;color:#991b1b}
+#vgStaffBox hr{border:0;border-top:1px dashed #cdbff2;margin:12px 0}
+#vgStaffBox .lk{font-size:12px;background:#fff;border:1px dashed #cdbff2;border-radius:10px;padding:8px;word-break:break-all;margin-top:6px}
+</style>
+<script id="vg-staff-js">
+(function(){
+if(window.__vgStaff)return;window.__vgStaff=1;
+var OWNER='vedansh2811111@gmail.com',TTL=12*3600*1000,curUid=null,routed='';
+function sb(){try{return typeof supabaseClient!=='undefined'?supabaseClient:null}catch(e){return null}}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+function say(m){try{if(typeof window.stvnAlert==='function')return window.stvnAlert(m)}catch(e){}alert(m)}
+function missing(e){return !!e&&/could not find the function|schema cache|does not exist|PGRST202|42883|42P01/i.test((e.message||'')+(e.code||''))}
+async function sess(){var c=sb();if(!c)return null;try{var r=await c.auth.getSession();var s=r&&r.data&&r.data.session||null;curUid=s&&s.user?s.user.id:null;return s}catch(e){return null}}
+function kk(role){return 'vgStaffOk:'+role+':'+curUid}
+function unlocked(role){try{if(!curUid)return false;var v=sessionStorage.getItem(kk(role));return !!v&&Date.now()-Number(v)<TTL}catch(e){return false}}
+function setOk(role){try{sessionStorage.setItem(kk(role),String(Date.now()))}catch(e){}}
+function clearOk(){try{Object.keys(sessionStorage).forEach(function(k){if(k.indexOf('vgStaffOk:')===0)sessionStorage.removeItem(k)})}catch(e){}}
+window.vgStaffUnlocked=unlocked;
+async function status(role){var c=sb();var r=await c.rpc('vg_staff_status',{p_role:role});if(r.error)return missing(r.error)?{missing:true}:{error:r.error.message};return r.data||{}}
+/* ---------- PIN screen: mode = enter | create | login (mobile number + PIN) ---------- */
+function pinModal(role,mode){
+  return new Promise(function(resolve){
+    var old=$('vgPinOv');if(old)old.remove();
+    var cfg=role==='admin'?{ic:'🛡️',t:'Admin Login',s:'Owner PIN daalein'}:{ic:'🏍️',t:'Delivery Partner Login',s:'Apna PIN daalein'};
+    var ov=document.createElement('div');ov.id='vgPinOv';ov.className=role;
+    var pin='',stage=0,first='',busy=false,creating=(mode==='create'),login=(mode==='login'),phone='',inPhone=login;
+    var maxPin=role==='admin'&&login?6:6;
+    ov.innerHTML='<button type="button" class="x" aria-label="Close">✕</button><div class="box"><div class="ic">'+cfg.ic+'</div><h2></h2><p></p>'+
+      '<input class="ph" type="tel" inputmode="numeric" maxlength="10" placeholder="Mobile number" autocomplete="tel">'+
+      '<button type="button" class="nx">Aage →</button>'+
+      '<div class="dots"></div><div class="msg"></div><div class="pad">'+
+      [1,2,3,4,5,6,7,8,9].map(function(n){return '<button type="button" data-k="'+n+'">'+n+'</button>'}).join('')+'<button type="button" data-k="b">⌫</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">✓</button></div>'+
+      '<button type="button" class="bk">← Number badlo</button></div>';
+    document.body.appendChild(ov);
+    var h2=ov.querySelector('h2'),p=ov.querySelector('p'),dots=ov.querySelector('.dots'),msg=ov.querySelector('.msg'),box=ov.querySelector('.box'),ph=ov.querySelector('.ph'),nx=ov.querySelector('.nx'),pad=ov.querySelector('.pad'),bk=ov.querySelector('.bk');
+    try{ph.value=localStorage.getItem('vgStaffPhone:'+role)||''}catch(e){}
+    function paint(){
+      ph.style.display=nx.style.display=inPhone?'':'none';
+      dots.style.display=pad.style.display=inPhone?'none':'';
+      bk.style.display=(login&&!inPhone)?'':'none';
+      if(inPhone){h2.textContent=cfg.t;p.textContent='Apna mobile number daalein'}
+      else{h2.textContent=creating?(stage?'PIN dobara daalein':'Naya PIN banayein'):cfg.t;
+        p.textContent=creating?(stage?'Wahi PIN confirm karein':'4 se 6 digit ka PIN chunein'):(login?'+91 '+phone+' ka PIN daalein':cfg.s)}
+      var h='';for(var i=0;i<6;i++)h+='<i class="'+(i<pin.length?'on':'')+'"></i>';dots.innerHTML=h;
+    }
+    function err(t){msg.textContent=t;box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake')}
+    function end(ok){document.removeEventListener('keydown',kd,true);ov.remove();resolve(ok)}
+    function toPin(){
+      var v=ph.value.replace(/\D/g,'');if(v.length===12&&v.slice(0,2)==='91')v=v.slice(2);
+      if(!/^[6-9][0-9]{9}$/.test(v)){err('Sahi 10 digit mobile number daalein');return}
+      phone=v;inPhone=false;pin='';msg.textContent='';paint();
+    }
+    async function submit(){
+      if(busy)return;
+      if(pin.length<4){err('Kam se kam 4 digit daalein');return}
+      var c=sb();msg.textContent='';
+      if(creating){
+        if(!stage){first=pin;pin='';stage=1;paint();return}
+        if(pin!==first){err('PIN match nahi hua, dobara banayein');pin='';first='';stage=0;paint();return}
+        busy=true;var r=await c.rpc('vg_staff_set_first_pin',{p_role:role,p_pin:pin});busy=false;
+        if(r.error||!r.data||!r.data.ok){err(r.error?r.error.message:'PIN save nahi hua');pin='';paint();return}
+        setOk(role);end(true);return;
+      }
+      if(login){
+        busy=true;msg.style.color='#ffe08a';msg.textContent='Check ho raha hai…';
+        var r2=await c.functions.invoke('staff-login',{body:{role:role,phone:phone,pin:pin}});
+        busy=false;msg.style.color='';
+        if(r2.error){err('Login service chalu nahi hai. Owner ko staff-login function deploy karna hai.');pin='';paint();return}
+        var d=r2.data||{};
+        if(!d.ok){
+          if(d.error==='locked')err('Bahut galat PIN. 10 minute baad try karein.');
+          else if(d.error==='wrong')err(d.left!=null?('Galat number ya PIN. '+d.left+' try bache.'):'Galat number ya PIN.');
+          else if(d.error==='admin_pin_6')err('Admin PIN 6 digit ka hona chahiye.');
+          else if(d.error==='bad_input')err('Number ya PIN sahi nahi hai.');
+          else err('Login nahi hua'+(d.detail?': '+d.detail:'.'));
+          pin='';paint();return;
+        }
+        var vo=await c.auth.verifyOtp({token_hash:d.token_hash,type:'email'});
+        if(vo.error)vo=await c.auth.verifyOtp({token_hash:d.token_hash,type:'magiclink'});
+        if(vo.error){err('Session nahi bana: '+vo.error.message);pin='';paint();return}
+        await sess();setOk(role);try{localStorage.setItem('vgStaffPhone:'+role,phone)}catch(e){}
+        end(true);return;
+      }
+      busy=true;var v=await c.rpc('vg_staff_verify',{p_role:role,p_pin:pin});busy=false;
+      var d2=v.data||{};
+      if(v.error){err(v.error.message);pin='';paint();return}
+      if(d2.ok){setOk(role);end(true);return}
+      if(d2.error==='locked')err('Bahut galat PIN. 10 minute baad try karein.');
+      else if(d2.error==='wrong')err('Galat PIN. '+d2.left+' try bache.');
+      else if(d2.error==='no_access')err('Is account ko access nahi mila.');
+      else err('PIN verify nahi hua.');
+      pin='';paint();
+    }
+    function press(k){
+      if(busy||inPhone)return;
+      if(k==='ok')return submit();
+      if(k==='b'){pin=pin.slice(0,-1);msg.textContent='';paint();return}
+      if(pin.length<maxPin){pin+=k;msg.textContent='';paint()}
+    }
+    function kd(e){
+      if(inPhone){if(e.key==='Enter'){toPin();e.preventDefault()}else if(e.key==='Escape')end(false);return}
+      if(e.key>='0'&&e.key<='9'){press(e.key);e.preventDefault()}
+      else if(e.key==='Backspace'){press('b');e.preventDefault()}
+      else if(e.key==='Enter'){press('ok');e.preventDefault()}
+      else if(e.key==='Escape')end(false);
+    }
+    ov.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+      if(t.classList.contains('x'))return end(false);
+      if(t.classList.contains('nx'))return toPin();
+      if(t.classList.contains('bk')){inPhone=true;pin='';msg.textContent='';paint();return}
+      var k=t.getAttribute('data-k');if(k!=null)press(k)});
+    document.addEventListener('keydown',kd,true);
+    paint();if(inPhone)setTimeout(function(){try{ph.focus()}catch(e){}},50);
+  });
+}
+/* ---------- gate ---------- */
+window.vgStaffGate=async function(role){
+  var s=await sess();
+  if(unlocked(role))return true;
+  if(s){
+    var em=String(s.user.email||'').toLowerCase();
+    var st=await status(role);
+    if(st.missing){
+      if(role==='admin'&&em===OWNER){console.warn('staff_access.sql run nahi hua: Admin PIN abhi band hai');setOk('admin');return true}
+    }else if(!st.error&&st.access){
+      if(st.locked){say('Bahut galat PIN daale gaye. 10 minute baad try karein.');return false}
+      return await pinModal(role,st.pin_set?'enter':'create');
+    }
+  }
+  return await pinModal(role,'login');
+};
+/* ---------- rider menu only for allowed accounts ---------- */
+async function refreshAllowed(){
+  try{
+    var s=await sess(),root=document.documentElement;
+    if(!s){root.classList.remove('vg-rider-ok');return}
+    var st=await status('rider');
+    root.classList.toggle('vg-rider-ok',!!(st&&st.access));
+  }catch(e){}
+}
+/* ---------- admin panel box (inside Riders section) ---------- */
+var staffRows=[];
+function link(h){return location.origin+location.pathname+'#'+h}
+function buildBox(){
+  var sec=$('vgrAdminSection');if(!sec||$('vgStaffBox'))return;
+  var b=document.createElement('div');b.id='vgStaffBox';
+  b.innerHTML='<h4>🔑 Delivery Partner Access (Mobile number + PIN)</h4><small>Rider ka mobile number aur PIN yahan banao. Rider <b>#rider</b> link kholkar number + PIN se login karega, Gmail ki zaroorat nahi. Aap jitne chahein utne rider bana sakte ho.</small>'+
+  '<input id="vgStName" placeholder="Rider ka naam" maxlength="60"><input id="vgStPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Rider ka mobile number (10 digit)"><input id="vgStPin" inputmode="numeric" maxlength="6" placeholder="PIN (4 se 6 digit)">'+
+  '<div class="row"><button type="button" class="b" data-vgs="add">➕ Rider ko access do</button></div><div id="vgStMsg" class="admin-small" style="margin-top:6px"></div><div id="vgStList"></div><hr>'+
+  '<h4>🛡️ Admin Login (Number + PIN)</h4><small>Admin page <b>#admin</b> link se khulta hai. Apna mobile number aur <b>6 digit</b> PIN yahan set karo.</small><input id="vgAdPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Aapka (Owner) mobile number"><input id="vgAdPin" inputmode="numeric" maxlength="6" placeholder="Admin PIN (6 digit)"><div class="row"><button type="button" class="b p" data-vgs="admpin">🔐 Admin number + PIN set karo</button></div><hr>'+
+  '<small>Links (copy karke bhej sakte ho):</small><div class="lk">Admin: '+esc(link('admin'))+'</div><div class="lk">Rider: '+esc(link('rider'))+'</div><div class="row"><button type="button" class="b s" data-vgs="cpa">📋 Admin link</button><button type="button" class="b s" data-vgs="cpr">📋 Rider link</button></div>';
+  var h=sec.querySelector('h3');if(h)h.insertAdjacentElement('afterend',b);else sec.insertBefore(b,sec.firstChild);
+  b.addEventListener('click',onBox);loadStaff();
+}
+function setMsg(t,ok){var m=$('vgStMsg');if(m){m.textContent=t||'';m.style.color=ok?'#166534':'#b91c1c'}}
+function errText(r){var d=r.data||{},e=r.error?r.error.message:d.error;var map={bad_phone:'Sahi 10 digit mobile number daalein.',bad_pin:'PIN sahi format mein nahi hai.',phone_in_use:'Ye number pehle se kisi aur entry mein hai.',not_owner:'Sirf Owner ye kar sakta hai.'};return '❌ '+(map[e]||e||'Save nahi hua')}
+async function loadStaff(){
+  var c=sb();if(!c)return;
+  var r=await c.from('vg_staff_access').select('*').eq('role','rider').order('created_at',{ascending:false});
+  var l=$('vgStList');if(!l)return;
+  if(r.error){l.innerHTML='<div class="admin-small" style="color:#b91c1c;margin-top:8px">'+(missing(r.error)?'⚠️ staff_access.sql aur staff_phone_login.sql Supabase mein run karein.':esc(r.error.message))+'</div>';return}
+  staffRows=r.data||[];
+  l.innerHTML=staffRows.map(function(x){
+    return '<div class="st" data-id="'+esc(x.id)+'"><b>'+esc(x.name||'Rider')+'</b><span class="tag'+(x.active?'':' off')+'">'+(x.active?'✅ Active':'⛔ Band')+'</span><br><small>'+(x.phone?'📱 '+esc(x.phone):'📧 '+esc(x.email))+' · '+(x.pin_hash?'🔑 PIN set':'⚠️ PIN baaki')+(x.locked_until&&new Date(x.locked_until)>new Date()?' · 🔒 Locked':'')+'</small>'+
+    '<div class="row"><button type="button" class="b s" data-vgs="pin" data-id="'+esc(x.id)+'">🔑 PIN badlo</button><button type="button" class="b s" data-vgs="tg" data-id="'+esc(x.id)+'">'+(x.active?'⛔ Band karo':'✅ Chalu karo')+'</button><button type="button" class="b r" data-vgs="del" data-id="'+esc(x.id)+'">🗑️</button></div>'+
+    '<div class="row" id="vgPr'+esc(x.id)+'" hidden><input inputmode="numeric" maxlength="6" placeholder="Naya PIN" style="flex:1;margin:0"><button type="button" class="b" data-vgs="pinsave" data-id="'+esc(x.id)+'">Save</button></div></div>'}).join('');
+}
+async function onBox(e){
+  var t=e.target.closest('[data-vgs]');if(!t)return;var a=t.getAttribute('data-vgs'),id=t.getAttribute('data-id'),c=sb();if(!c)return;
+  var row=staffRows.filter(function(x){return x.id===id})[0];
+  if(a==='add'){
+    var n=$('vgStName').value.trim(),m=$('vgStPhone').value.replace(/\D/g,''),p=$('vgStPin').value.trim();
+    if(!n)return setMsg('Rider ka naam daalein.');
+    if(!/^[6-9][0-9]{9}$/.test(m))return setMsg('Sahi 10 digit mobile number daalein.');
+    if(!/^\d{4,6}$/.test(p))return setMsg('PIN 4 se 6 digit ka hona chahiye.');
+    var r=await c.rpc('vg_staff_owner_save_phone',{p_role:'rider',p_phone:m,p_name:n,p_pin:p});
+    if(r.error||!r.data||!r.data.ok)return setMsg(errText(r));
+    $('vgStName').value='';$('vgStPhone').value='';$('vgStPin').value='';setMsg('✅ '+m+' ko rider access mil gaya.',true);loadStaff();
+  }else if(a==='pin'){var pr=$('vgPr'+id);if(pr)pr.hidden=!pr.hidden}
+  else if(a==='pinsave'&&row){
+    var pv=$('vgPr'+id).querySelector('input').value.trim();
+    if(!/^\d{4,6}$/.test(pv))return setMsg('PIN 4 se 6 digit ka hona chahiye.');
+    var r2=row.phone?await c.rpc('vg_staff_owner_save_phone',{p_role:'rider',p_phone:row.phone,p_name:row.name,p_pin:pv}):await c.rpc('vg_staff_owner_save',{p_role:'rider',p_email:row.email,p_name:row.name,p_pin:pv});
+    if(r2.error||!r2.data||!r2.data.ok)return setMsg(errText(r2));
+    setMsg('✅ PIN badal diya.',true);loadStaff();
+  }else if(a==='tg'&&row){
+    var r3=await c.from('vg_staff_access').update({active:!row.active,failed_attempts:0,locked_until:null}).eq('id',id);
+    if(r3.error)return setMsg('❌ '+r3.error.message);loadStaff();
+  }else if(a==='del'&&row){
+    if(!confirm((row.phone||row.email)+' ka rider access hata dein?'))return;
+    var r4=await c.from('vg_staff_access').delete().eq('id',id);
+    if(r4.error)return setMsg('❌ '+r4.error.message);loadStaff();
+  }else if(a==='admpin'){
+    var ap=$('vgAdPhone').value.replace(/\D/g,''),pp=$('vgAdPin').value.trim();
+    if(!/^[6-9][0-9]{9}$/.test(ap))return setMsg('Apna sahi 10 digit mobile number daalein.');
+    if(!/^\d{6}$/.test(pp))return setMsg('Admin PIN poora 6 digit ka hona chahiye.');
+    var r5=await c.rpc('vg_staff_owner_save_phone',{p_role:'admin',p_phone:ap,p_name:'Owner',p_pin:pp});
+    if(r5.error||!r5.data||!r5.data.ok)return setMsg(errText(r5));
+    $('vgAdPhone').value='';$('vgAdPin').value='';setMsg('✅ Admin number + PIN set ho gaya.',true);
+  }else if(a==='cpa'||a==='cpr'){
+    var u=link(a==='cpa'?'admin':'rider');
+    try{await navigator.clipboard.writeText(u);setMsg('📋 Link copy ho gaya.',true)}catch(x){setMsg(u,true)}
+  }
+}
+/* ---------- link routing: site/#admin , site/#rider ---------- */
+function routeName(){
+  var h=(location.hash||'').replace(/^#\/?/,'').toLowerCase().split(/[?&=\/]/)[0];
+  var p=(location.pathname||'').replace(/\/+$/,'').split('/').pop().toLowerCase();
+  var q=(location.search||'').toLowerCase(),n=h||p;
+  if(n==='admin'||/(^|[?&])admin(=|&|$)/.test(q))return 'admin';
+  if(n==='rider'||n==='delivery'||n==='partner'||n==='rider-signup')return 'rider';
+  return '';
+}
+function runRoute(){
+  var r=routeName();if(!r||routed===r+location.hash)return;routed=r+location.hash;
+  var t0=Date.now();
+  (function wait(){
+    if(r==='admin'){
+      if(typeof window.showPage==='function'&&$('page-admin'))return window.showPage('admin');
+    }else{
+      var b=$('vgMenuRider');if(b)return b.click();
+    }
+    if(Date.now()-t0<15000)setTimeout(wait,350);
+  })();
+}
+function init(){
+  var c=sb();
+  if(c){c.auth.onAuthStateChange(function(ev,session){
+    curUid=session&&session.user?session.user.id:null;
+    if(ev==='SIGNED_OUT'){clearOk();document.documentElement.classList.remove('vg-rider-ok');return}
+    if(session)setTimeout(refreshAllowed,700);
+  })}
+  sess().then(refreshAllowed);
+  setInterval(refreshAllowed,60000);
+  setInterval(buildBox,1500);
+  setTimeout(runRoute,1200);
+  window.addEventListener('hashchange',function(){routed='';runRoute()});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<!-- ===== /VG STAFF ACCESS ===== -->
