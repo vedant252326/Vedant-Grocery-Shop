@@ -113,6 +113,8 @@
   try{var c=localStorage.getItem(KEY);if(ok(c))window.vgBrandYellowApply(c,false,false)}catch(e){}
 })();
 </script>
+<script id="vg-app-role">(function(){try{var h=(location.hash||'').replace(/^#\/?/,'').toLowerCase().split(/[?&=\/]/)[0];var r=h==='admin'?'admin':(h==='rider'||h==='delivery'||h==='partner')?'rider':'';var st=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(!r&&st)r=sessionStorage.getItem('vgAppRole')||'';if(r){sessionStorage.setItem('vgAppRole',r);document.documentElement.setAttribute('data-vgapp',r);if(!/^#\/?(admin|rider|delivery|partner)/i.test(location.hash))history.replaceState(null,'',location.pathname+location.search+'#'+r)}}catch(e){}})();</script>
+<style id="vg-app-cover">html[data-vgapp]:not(.vgapp-ready) body::after{content:"Loading…";position:fixed;inset:0;z-index:2147483200;display:grid;place-items:center;font:800 18px system-ui,sans-serif;color:#ffe08a;background:radial-gradient(120% 90% at 50% 0,#0f7a3a,#062a15 70%)}html[data-vgapp="admin"]:not(.vgapp-ready) body::after{background:radial-gradient(120% 90% at 50% 0,#3b1d8f,#120a2e 70%)}</style>
 <script id="vgr-boot">try{if(localStorage.getItem("vgRiderMode")==="rider"){document.documentElement.classList.add("vgr-boot");setTimeout(function(){document.documentElement.classList.remove("vgr-boot")},7000)}}catch(e){}</script>
 <style id="vgFestEarly">
 html[data-festival]{--fon:#fff;--ftg:linear-gradient(#fff6d6,#ffc83d)}
@@ -9839,6 +9841,10 @@ function modernUIInit(){
     const previousPage=navigationState[routeHistoryKey];
     if(typeof previousPage==="string"&&document.getElementById("page-"+previousPage)){
       window.showPage(previousPage,{fromHistory:true});
+    }else{
+      const activePage=document.querySelector(".page.active")?.id.replace(/^page-/,"")||"home";
+      try{window.history.pushState(routeHistoryState(activePage),"",location.href)}catch(error){}
+      if(document.getElementById("page-"+activePage))window.showPage(activePage,{fromHistory:true});
     }
     if(navigationState[overlayHistoryKey]==="customer-login"){
       window.stvnShowCustomerLogin("Please sign in to continue.");
@@ -12933,8 +12939,14 @@ function distance(a,b,c,d){const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,q=Math.sin(x/
 async function nameAt(lat,lng){try{if(window.vgVillageName)return await window.vgVillageName(lat,lng)}catch(e){}return 'वर्तमान लोकेशन'}
 window.vgReverseGeocodeName=nameAt;
 function locate(resultEl,btn){if(!navigator.geolocation){resultEl.textContent='इस browser में location उपलब्ध नहीं है।';return}resultEl.textContent='📍 आपकी वर्तमान लोकेशन प्राप्त की जा रही है…';if(btn)btn.disabled=true;navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lng=p.coords.longitude,shopLat=Number(window.SHOP_LATITUDE??25.3698055556),shopLng=Number(window.SHOP_LONGITUDE??78.5613),km=distance(shopLat,shopLng,lat,lng),name=await nameAt(lat,lng),loc={lat,lng,km,name,updatedAt:Date.now()};setLocation(loc);resultEl.textContent='📍 '+name+' · '+km.toFixed(2)+' km · '+(km>window.vgRadius()?'डिलीवरी उपलब्ध नहीं':(km<=1?10:km<=2?14:km<=3?18:km<=4?25:32)+' मिनट अनुमानित');if(btn){btn.disabled=false;btn.textContent='✅ लोकेशन मिल गई';}},err=>{resultEl.textContent=err.code===1?'लोकेशन की अनुमति नहीं मिली। Browser settings में Location Allow करें।':'वर्तमान लोकेशन नहीं मिल पाई। दोबारा कोशिश करें।';if(btn)btn.disabled=false;},{enableHighAccuracy:true,timeout:18000,maximumAge:0})}
-function ensureOnboard(){if($('stvnLocationFirstGate'))return;const gate=document.createElement('div');gate.id='stvnLocationFirstGate';gate.innerHTML='<div class="stvn-loc-onboard"><div class="stvn-loc-pin">📍</div><h2>अपनी लोकेशन चुनें</h2><p>Vedant Grocery Shop आपकी वर्तमान लोकेशन दिखाएगा और अनुमानित डिलीवरी समय बताएगा।</p><div class="stvn-loc-result" id="stvnLocationFirstResult">📍 Current Location पर क्लिक करें — आपकी लोकेशन यहीं दिखाई देगी।</div><button type="button" id="stvnLocationFirstButton">📍 Current Location</button><button type="button" class="stvn-loc-later" id="stvnLocationFirstContinue">OK · Home Page खोलें</button></div>';document.body.appendChild(gate);$('stvnLocationFirstButton').addEventListener('click',()=>locate($('stvnLocationFirstResult'),$('stvnLocationFirstButton')));$('stvnLocationFirstContinue').addEventListener('click',()=>{gate.style.display='none';document.body.classList.remove('stvn-location-onboard-open');if(typeof window.showPage==='function')window.showPage('home');});}
+function ensureOnboard(){if($('stvnLocationFirstGate'))return;const gate=document.createElement('div');gate.id='stvnLocationFirstGate';gate.innerHTML='<div class="stvn-loc-onboard"><div class="stvn-loc-pin">📍</div><h2>अपनी लोकेशन चुनें</h2><p>Vedant Grocery Shop आपकी वर्तमान लोकेशन दिखाएगा और अनुमानित डिलीवरी समय बताएगा।</p><div class="stvn-loc-result" id="stvnLocationFirstResult">📍 Current Location पर क्लिक करें — आपकी लोकेशन यहीं दिखाई देगी।</div><button type="button" id="stvnLocationFirstButton">📍 Current Location</button><button type="button" class="stvn-loc-later" id="stvnLocationFirstContinue">OK · Home Page खोलें</button></div>';document.body.appendChild(gate);$('stvnLocationFirstButton').addEventListener('click',()=>locate($('stvnLocationFirstResult'),$('stvnLocationFirstButton')));$('stvnLocationFirstContinue').addEventListener('click',()=>{gate.style.display='none';document.body.classList.remove('stvn-location-onboard-open');try{if(history.state&&history.state.__vedantGroceryOverlay==='location-first')history.back()}catch(e){}if(typeof window.showPage==='function')window.showPage('home');});try{if(window.stvnPushHistoryOverlay)window.stvnPushHistoryOverlay('location-first')}catch(e){}}
 function showOnboard(){const gate=$('stvnLocationFirstGate');if(gate)gate.style.display='none';document.body.classList.remove('stvn-location-onboard-open');}
+window.addEventListener('popstate',function(){
+ const gate=$('stvnLocationFirstGate');
+ if(gate&&gate.style.display==='flex'&&!(history.state&&history.state.__vedantGroceryOverlay==='location-first')){
+  gate.style.display='none';document.body.classList.remove('stvn-location-onboard-open');
+ }
+});
 function relocateCards(){for(const id of ['page-home','page-shop']){const page=$(id);if(!page)continue;const card=page.querySelector('.stvn-delivery-location-card');if(!card)continue;card.hidden=true;card.style.display='none';if(id==='page-home'){const hero=page.querySelector('.top.hero')||page.querySelector('.hero');if(hero&&card.previousElementSibling!==hero)hero.insertAdjacentElement('afterend',card);}else{const heading=page.querySelector('.section-head');if(heading&&card.previousElementSibling!==heading)heading.insertAdjacentElement('afterend',card);}}}
 function init(){ensureOnboard();relocateCards();document.addEventListener('click',e=>{const b=e.target.closest('.stvn-delivery-location-action');if(b){e.preventDefault();const card=b.closest('.stvn-delivery-location-card'),name=card&&card.querySelector('.stvn-delivery-location-name');if(name)name.textContent='वर्तमान लोकेशन प्राप्त की जा रही है…';locate({set textContent(v){if(name)name.textContent=v},get textContent(){return name?name.textContent:''}},b)}});const loc=saved();if(loc)setLocation(loc);if(window.supabaseClient?.auth){window.supabaseClient.auth.getSession().then(({data})=>{if(data?.session?.user){const email=String(data.session.user.email||'').toLowerCase();if(email)try{localStorage.setItem('vedantCustomerEmail',email)}catch(e){};showOnboard()}}).catch(()=>{});window.supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session?.user){setTimeout(showOnboard,80)}})}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
@@ -14879,8 +14891,13 @@ Object.assign(enDict,{
    enqueueTranslation(activePage,lang());
   },80),true);
  }
- function open(force){if(!gate||window.__vgQrEntry)return;const continueButton=gate.querySelector('#vLangContinue');if(continueButton)continueButton.disabled=false;document.documentElement.classList.remove('v-lang-saved');gate.style.pointerEvents='';gate.style.display='flex';gate.style.visibility='visible';document.body.style.overflow='hidden';const l=lang();chosen=l;const r=gate.querySelector('input[value="'+l+'"]');if(r)r.checked=true;updateChoices();}
- function close(){if(gate){gate.style.display='none';gate.style.visibility='hidden';gate.style.pointerEvents='none';}document.body.style.overflow='';document.documentElement.style.visibility='visible';window.setTimeout(()=>apply(),0);}
+ function open(force){if(!gate||window.__vgQrEntry)return;const continueButton=gate.querySelector('#vLangContinue');if(continueButton)continueButton.disabled=false;document.documentElement.classList.remove('v-lang-saved');gate.style.pointerEvents='';gate.style.display='flex';gate.style.visibility='visible';document.body.style.overflow='hidden';try{if(history.state&&history.state.__vedantGroceryOverlay!=='language')window.stvnPushHistoryOverlay&&window.stvnPushHistoryOverlay('language')}catch(e){}const l=lang();chosen=l;const r=gate.querySelector('input[value="'+l+'"]');if(r)r.checked=true;updateChoices();}
+ function close(){if(gate){gate.style.display='none';gate.style.visibility='hidden';gate.style.pointerEvents='none';}document.body.style.overflow='';document.documentElement.style.visibility='visible';try{if(history.state&&history.state.__vedantGroceryOverlay==='language')history.back()}catch(e){}window.setTimeout(()=>apply(),0);}
+ window.addEventListener('popstate',function(){
+  if(gate&&(gate.style.display==='flex'||gate.style.visibility==='visible')&&!(history.state&&history.state.__vedantGroceryOverlay==='language')){
+   gate.style.display='none';gate.style.visibility='hidden';gate.style.pointerEvents='none';document.body.style.overflow='';document.documentElement.style.visibility='visible';
+  }
+ });
  function updateChoices(){gate.querySelectorAll('[data-lang-choice]').forEach(x=>x.classList.toggle('selected',x.dataset.langChoice===chosen));}
  gate?.querySelectorAll('input[name="vlang"]').forEach(x=>x.addEventListener('change',()=>{chosen=(x.value==='hi'?'hi':'en');updateChoices()}));
  gate?.querySelector('#vLangContinue')?.addEventListener('click',()=>{const button=gate.querySelector('#vLangContinue');if(button?.disabled)return;if(button)button.disabled=true;try{const email=currentEmail();}catch(_){}saveLang(chosen);if(typeof window.stvnQrLanguageComplete==='function'){gate.style.display='none';gate.style.visibility='hidden';window.stvnQrLanguageComplete();}else{close();}});
@@ -22258,6 +22275,68 @@ setInterval(function(){var b=D.getElementById('stvn-live-order-bar');if(!b||!b.c
 .vg-rb{padding:9px 10px;border:0;border-radius:12px;font-size:12px;font-weight:900;color:#fff;text-decoration:none;white-space:nowrap}.vg-rb.call{background:linear-gradient(135deg,#16a34a,#0f7a34)}.vg-rb.msg{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
 body.dark .vg-rider{background:#151e18;border-color:#2f4232;color:#eaf2ec}body.dark .vg-rin small{color:#9db2a3}.vg-rav{overflow:hidden}.vg-rav img{width:100%;height:100%;object-fit:cover;border-radius:50%}</style>
 <script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-vgrc]');if(!b)return;var id=b.getAttribute('data-vgrc'),o=window.stvnCustomerOrdersById&&window.stvnCustomerOrdersById[id];if(window.VGChat)window.VGChat.open('customer',id,o&&o.rider_name)});</script>
+
+<style id="vg-pro-20261214">
+/* PIN screen */
+#vgPinOv{overflow:auto;min-height:100dvh;-webkit-overflow-scrolling:touch}
+#vgPinOv .box{max-width:390px}
+#vgPinOv h2{font-size:24px;letter-spacing:.2px}
+#vgPinOv .dots i{width:18px;height:18px}
+#vgPinOv .pad button{height:62px;font-size:26px}
+html[data-vgapp] #vgPinOv .x{display:none}
+@media(max-height:660px){#vgPinOv .pad button{height:52px;font-size:22px}#vgPinOv .ic{font-size:34px}#vgPinOv p{margin-bottom:8px}}
+/* Rider page: phone-friendly */
+#vgRider{height:100dvh;overflow-x:hidden;-webkit-text-size-adjust:100%;touch-action:manipulation}
+#vgRider img,#vgRider iframe,#vgRider canvas{max-width:100%}
+#vgRider .vgr-btn{min-height:50px;font-size:16px;border-radius:16px}
+#vgRider input,#vgRider select,#vgRider textarea{font-size:16px!important;min-height:46px;border-radius:14px}
+#vgRider .vgr-card{padding:14px;overflow-wrap:anywhere}
+#vgRider .vgr-sheet{max-height:92dvh;overflow-y:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+#vgRider .vgr-rbottom{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+@media(max-width:380px){#vgRider .vgr-card{padding:12px;border-radius:18px}#vgRider .vgr-top{padding-left:8px;padding-right:8px}}
+/* Admin: premium look */
+#page-admin{background:linear-gradient(180deg,#efeafd 0%,#f7f5ff 40%,#f4f7f5 100%)!important;padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+body.dark #page-admin{background:linear-gradient(180deg,#120a2e,#0f1420 60%,#0a0f0c)!important}
+#page-admin h2{font-weight:900;letter-spacing:.2px;background:linear-gradient(90deg,#3b1d8f,#0f7a3a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#page-admin [id^="admin"][id$="Section"],#page-admin .admin-full-width-panel,#page-admin .admin-order{background:#fff;border:1px solid #e4dcfa;border-radius:22px;padding:16px;margin:14px 0;box-shadow:0 10px 28px -14px rgba(59,29,143,.35)}
+body.dark #page-admin [id^="admin"][id$="Section"],body.dark #page-admin .admin-full-width-panel,body.dark #page-admin .admin-order{background:#17182a;border-color:#2c2a4a;color:#ece9ff}
+#page-admin [id^="admin"][id$="Section"] h3{margin:0 0 10px;font-size:18px;font-weight:900;color:#3b1d8f;display:flex;align-items:center;gap:8px}
+body.dark #page-admin [id^="admin"][id$="Section"] h3{color:#ffe08a}
+#page-admin .admin-btn,#page-admin .admin-toolbar button,#page-admin .admin-actions button{border:0;border-radius:14px;min-height:44px;padding:10px 16px;font-weight:800;color:#fff;background:linear-gradient(135deg,#6f42c1,#3b1d8f);box-shadow:0 8px 18px -8px rgba(59,29,143,.7);transition:transform .15s}
+#page-admin .admin-btn:active,#page-admin .admin-actions button:active{transform:scale(.97)}
+#page-admin input:not([type=checkbox]):not([type=radio]),#page-admin select,#page-admin textarea{border:1.5px solid #d6cdf3;border-radius:14px;padding:11px 12px;font-size:16px;background:#fff;color:#1b1230;max-width:100%;box-sizing:border-box}
+#page-admin input:focus,#page-admin select:focus,#page-admin textarea:focus{outline:0;border-color:#6f42c1;box-shadow:0 0 0 4px rgba(111,66,193,.15)}
+#page-admin .admin-table-wrap{overflow-x:auto;border-radius:16px;-webkit-overflow-scrolling:touch}
+#page-admin table{border-collapse:separate;border-spacing:0}
+#page-admin th{background:#f1ecff;color:#3b1d8f;font-weight:800}
+#page-admin .admin-order-item,#page-admin .admin-small{border-radius:12px}
+@media(max-width:600px){#page-admin [id^="admin"][id$="Section"],#page-admin .admin-full-width-panel{padding:13px;border-radius:18px;margin:10px 0}}
+</style>
+<script id="vg-pro-20261214-js">
+(function(){
+var R=document.documentElement,role=R.dataset.vgapp||'';
+/* separate install / shortcut for admin & delivery partner */
+if(role){
+  var link=document.querySelector('link[rel="manifest"]'),mu=link?link.href:location.origin+'/manifest.webmanifest';
+  var name=role==='admin'?'Vedant Admin':'Vedant Delivery',short=role==='admin'?'Admin':'Delivery',col=role==='admin'?'#3b1d8f':'#0f7a3a';
+  var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
+  document.title=name;
+  [['apple-mobile-web-app-title',name],['theme-color',col]].forEach(function(p){var m=document.querySelector('meta[name="'+p[0]+'"]');if(!m){m=document.createElement('meta');m.name=p[0];document.head.appendChild(m)}m.content=p[1]});
+  fetch(mu).then(function(r){return r.json()}).catch(function(){return {}}).then(function(m){
+    var icons=(m.icons||[]).map(function(i){return Object.assign({},i,{src:new URL(i.src,mu).href})});
+    if(!icons.length)icons=[{src:location.origin+'/logo.png',sizes:'512x512',type:'image/png',purpose:'any'}];
+    var man={name:name,short_name:short,id:base+'?app='+role,start_url:location.origin+location.pathname+'#'+role,scope:base,display:'standalone',orientation:'portrait',background_color:col,theme_color:col,icons:icons};
+    var u=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));
+    if(link)link.href=u;else{link=document.createElement('link');link.rel='manifest';link.href=u;document.head.appendChild(link)}
+  });
+  /* hide cover once login screen / rider page / admin page is showing */
+  var t0=Date.now(),iv=setInterval(function(){
+    var a=document.getElementById('page-admin'),ok=!!document.getElementById('vgPinOv')||R.classList.contains('vgr-active')||(role==='admin'&&a&&a.offsetWidth>0&&a.offsetHeight>0)||Date.now()-t0>12000;
+    if(ok){R.classList.add('vgapp-ready');clearInterval(iv)}
+  },250);
+}
+})();
+</script>
 </body>
 <script id="vg-prewarm-products">
 /* PERF: products used to start loading only after the customer tapped "Shop" -> blank list, then slow fill.
@@ -23444,8 +23523,8 @@ function build(){
   var p=$("vgrPill");p.onclick=function(){openOverlay()};
 }
 var toastT=null;
-function toast(m,ms){var t=$("vgrToast");if(!t)return;t.textContent=m;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(function(){t.style.display="none"},ms||3200)}
-function ask(msg,okLabel,cancelLabel){
+function toast(m,ms){var t=$("vgrToast");if(!t)return;t.textContent=tr(String(m));t.style.display="block";clearTimeout(toastT);toastT=setTimeout(function(){t.style.display="none"},ms||3200)}
+function ask(msg,okLabel,cancelLabel){msg=tr(String(msg));
   return new Promise(function(res){
     var w=$("vgrAsk"),s=$("vgrAskSheet");
     s.innerHTML='<p style="font-size:16px;font-weight:700;margin:0 0 14px;line-height:1.4">'+esc(msg)+'</p><div class="vgr-row"><button class="vgr-btn sec" id="vgrAskNo" type="button">'+esc(cancelLabel||"Cancel")+'</button><button class="vgr-btn" id="vgrAskYes" type="button">'+esc(okLabel||"OK")+'</button></div>';
@@ -24241,11 +24320,12 @@ var TR=[
 [" khatam ho gaya"," is finished"," पूरा हो गया"],["✅ Cash ","✅ Cash ","✅ कैश "],[" mil gaya"," received"," मिल गया"],["Nahi","No","नहीं"],["Login: ","Login: ","लॉगिन: "]
 ];
 TR.push(["🗑️ Delete Rider Account","🗑️ Delete Rider Account","🗑️ राइडर अकाउंट डिलीट करें"],["Rider account delete karna hai? Aapka naam, photo aur UPI hat jayega aur aapko order nahi aayenge. Ye wapas nahi hoga.","Delete your rider account? Your name, photo and UPI will be removed and you will stop receiving orders. This cannot be undone.","राइडर अकाउंट डिलीट करना है? आपका नाम, फ़ोटो और UPI हट जाएगा और आपको ऑर्डर नहीं आएँगे। यह वापस नहीं होगा।"],["Haan, Delete","Yes, Delete","हाँ, डिलीट करें"],["✅ Rider account delete ho gaya","✅ Rider account deleted","✅ राइडर अकाउंट डिलीट हो गया"],["Pehle chalta hua order complete karo, phir account delete karo","Finish the running order first, then delete the account","पहले चल रहा ऑर्डर पूरा करें, फिर अकाउंट डिलीट करें"],["✨ New rider","✨ New rider","✨ नया राइडर"],[" Orders done"," Orders done"," ऑर्डर पूरे"],[" Tips earned"," Tips earned"," टिप मिली"],["✏️ Edit profile","✏️ Edit profile","✏️ प्रोफ़ाइल बदलें"],["💾 Save","💾 Save","💾 सेव करें"],["↩ Wapas","↩ Back","↩ वापस"],["Tip UPI ID — Optional","Tip UPI ID — Optional","टिप UPI ID — वैकल्पिक"],["Profile photo — Optional","Profile photo — Optional","प्रोफ़ाइल फ़ोटो — वैकल्पिक"],["🎁 Today’s tips","🎁 Today’s tips","🎁 आज की टिप"],["🎁 Total tips","🎁 Total tips","🎁 कुल टिप"],["📦 Orders done","📦 Orders done","📦 ऑर्डर पूरे"],["🎁 Tips earned","🎁 Tips earned","🎁 टिप मिली"],["📞 Mobile","📞 Mobile","📞 मोबाइल"],["🎂 Age","🎂 Age","🎂 उम्र"],["📧 Email","📧 Email","📧 ईमेल"],["🏍️ Vehicle","🏍️ Vehicle","🏍️ वाहन"],["💸 Tip UPI ID","💸 Tip UPI ID","💸 टिप UPI ID"],["✅ Photo updated","✅ Photo updated","✅ फ़ोटो बदल गई"],["✅ Profile saved","✅ Profile saved","✅ प्रोफ़ाइल सेव हुई"],["🎁 Tips ","🎁 Tips ","🎁 टिप "],["🏍️ Ride shuru! Customer ke paas chalo","🏍️ Ride started! Head to the customer","🏍️ राइड शुरू! कस्टमर के पास चलें"],["📍 Aap shop pe pahunch gaye!","📍 You have reached the shop!","📍 आप शॉप पर पहुँच गए!"],["Order uthao aur I have reached dabao","Pick up the order and tap Start Ride","ऑर्डर उठाएँ और स्टार्ट राइड दबाएँ"],["Order sahi salamat deliver karo","Deliver the order safely","ऑर्डर सुरक्षित डिलीवर करें"],["Shabaash! Delivery complete","Well done! Delivery complete","शाबाश! डिलीवरी पूरी हुई"],["🎯 Aaj ka target","🎯 Today’s goal","🎯 आज का टारगेट"],["Target badalne ke liye tap karo","Tap to change target","टारगेट बदलने के लिए टैप करें"],["🎉 Target poora! Shabaash","🎉 Goal reached! Well done","🎉 टारगेट पूरा! शाबाश"],[" Avg / delivery "," Avg / delivery "," औसत / डिलीवरी "],["🥉 Bronze Rider","🥉 Bronze Rider","🥉 ब्रॉन्ज़ राइडर"],["🥈 Silver Rider","🥈 Silver Rider","🥈 सिल्वर राइडर"],["🥇 Gold Rider","🥇 Gold Rider","🥇 गोल्ड राइडर"],["💎 Platinum Rider","💎 Platinum Rider","💎 प्लैटिनम राइडर"],["Accepted","Accepted","स्वीकारा"],["At shop","At shop","शॉप पर"],["On the way","On the way","रास्ते में"],["Done","Done","पूरा"]);
+TR.push(["🏍️ Order chal raha hai","🏍️ Order in progress","🏍️ Order in progress"],["🔔 Naya order!","🔔 New order!","🔔 New order!"],["🔔 Naya delivery order","🔔 New delivery order","🔔 New delivery order"],[" kamai"," earning"," earning"],["Pehle payment confirm karo","Confirm payment first","Confirm payment first"],["Shop ja raha hai","Heading to shop","Heading to shop"],["Delivery pe hai","On delivery","On delivery"],["Is order se rider hata dein? Order dobara dusre riders ko dikhega.","Remove the rider from this order? It will be shown to other riders again.","Remove the rider from this order? It will be shown to other riders again."],["Rider nahi hata: ","Could not remove rider: ","Could not remove rider: "],["Riders load nahi hue: ","Could not load riders: ","Could not load riders: "],["Abhi koi rider account nahi bana.","No rider accounts yet.","No rider accounts yet."],["Update nahi hua: ","Update failed: ","Update failed: "],["❌ Photo nahi lagi","❌ Photo not added","❌ Photo not added"],["UPI ID sahi likho (jaise name@ybl)","Enter a valid UPI ID (e.g. name@ybl)","Enter a valid UPI ID (e.g. name@ybl)"],["🎯 Aaj ka target","🎯 Today's target","🎯 Today's target"],["Target badalne ke liye tap karo","Tap to change target","Tap to change target"],["🏍️ Ride shuru! Customer ke paas chalo","🏍️ Ride started! Head to the customer","🏍️ Ride started! Head to the customer"],["Order sahi salamat deliver karo","Deliver the order safely","Deliver the order safely"],["📡 Live location AUTO ON — customer ko aapki location dikh rahi hai","📡 Live location is ON — the customer can see your location","📡 Live location is ON — the customer can see your location"],["✅ Rider account delete ho gaya","✅ Rider account deleted","✅ Rider account deleted"],["Pehle chalta hua order complete karo, phir account delete karo","Finish the running order first, then delete the account","Finish the running order first, then delete the account"],["Rider account ke liye pehle apne Gmail se sign in karo.","Please sign in with your Gmail first to create a rider account.","Please sign in with your Gmail first to create a rider account."]);
 var TRX=null,TRM={};
 function lang(){var R=document.documentElement,l=String(R.dataset.language||R.lang||"en").toLowerCase();return l.indexOf("hi")===0?2:1}
 function tr(s){
   if(!TRX){TR.sort(function(a,b){return b[0].length-a[0].length});TR.forEach(function(r){TRM[r[0]]=r});TRX=new RegExp(TR.map(function(r){return r[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|"),"g")}
-  var i=lang();return s.replace(TRX,function(m){return TRM[m][i]});
+  var i=1;return s.replace(TRX,function(m){return TRM[m][i]});
 }
 function trNode(n){
   var v=n.nodeValue,l=lang();if(n.__t===v&&n.__l===l)return;
@@ -26433,26 +26513,36 @@ window.vgInvoiceOnDelivery={check:check};
 <!-- ===== VG STAFF ACCESS : #admin / #rider link + Mobile number + PIN ===== -->
 <style id="vg-staff-css">
 html:not(.vg-rider-ok) #vgMenuRider,html:not(.vg-rider-ok) .vga-rider{display:none!important}
-#vgPinOv{position:fixed;inset:0;z-index:2147483500;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(120% 90% at 50% 0,#3b1d8f,#120a2e 70%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-y:auto}
-#vgPinOv.rider{background:radial-gradient(120% 90% at 50% 0,#0f7a3a,#062a15 70%)}
-#vgPinOv .box{width:100%;max-width:340px;text-align:center;padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px))}
-#vgPinOv .ic{font-size:44px;margin-bottom:4px}
-#vgPinOv h2{margin:0;font-size:22px;color:#ffe08a}
-#vgPinOv p{margin:6px 0 16px;font-size:14px;color:#e9e4ff;opacity:.9}
-#vgPinOv .dots{display:flex;justify-content:center;gap:12px;margin:6px 0 10px}
-#vgPinOv .dots i{width:16px;height:16px;border-radius:50%;border:2px solid #ffe08a;display:block}
-#vgPinOv .dots i.on{background:#ffe08a}
-#vgPinOv .msg{min-height:22px;font-weight:800;font-size:14px;color:#ffb4b4;margin-bottom:8px}
-#vgPinOv .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-#vgPinOv .pad button{height:64px;border-radius:20px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font-size:26px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#vgPinOv .pad button:active{background:rgba(255,255,255,.28)}
-#vgPinOv .pad .go,#vgPinOv .nx{background:linear-gradient(135deg,#f5c542,#e0a100);color:#1b1230;border:0}
-#vgPinOv .ph{width:100%;box-sizing:border-box;padding:16px;border-radius:16px;border:2px solid #ffe08a;background:rgba(255,255,255,.12);color:#fff;font-size:22px;font-weight:800;letter-spacing:2px;text-align:center;outline:0}
-#vgPinOv .ph::placeholder{color:#ffffff88;letter-spacing:0;font-size:16px;font-weight:600}
-#vgPinOv .nx{width:100%;margin-top:12px;height:54px;border-radius:16px;font-size:17px;font-weight:900;cursor:pointer}
-#vgPinOv .bk{margin-top:14px;background:none;border:0;color:#ffe08a;font-weight:700;font-size:14px;cursor:pointer;text-decoration:underline}
-#vgPinOv .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px;cursor:pointer}
+#vgPinOv{position:fixed;inset:0;z-index:2147483500;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 12% 10%,rgba(255,224,138,.30),transparent 38%),radial-gradient(ellipse at 90% 92%,rgba(31,154,70,.12),transparent 36%),linear-gradient(145deg,#f8faf8 0%,#edf1ee 100%);color:#18251c;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-y:auto}
+#vgPinOv .box{position:relative;width:100%;max-width:390px;text-align:center;padding:28px 22px calc(22px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border:1px solid #e8e9df;border-radius:28px;box-shadow:0 22px 60px rgba(27,48,32,.16),0 3px 10px rgba(27,48,32,.05)}
+#vgPinOv .box:before{content:"";position:absolute;top:0;left:28px;right:28px;height:4px;border-radius:0 0 8px 8px;background:linear-gradient(90deg,#16803c,#f0bd32,#16803c)}
+#vgPinOv .staff-page-brand{position:absolute;top:calc(22px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:42px auto;grid-template-rows:auto auto;align-items:center;column-gap:11px;width:max-content;max-width:calc(100% - 32px);padding:9px 17px 9px 10px;border:1px solid rgba(218,226,215,.9);border-radius:19px;background:rgba(255,255,255,.86);box-shadow:0 9px 28px rgba(31,74,43,.09);backdrop-filter:blur(10px);color:#175d32}
+#vgPinOv .staff-page-brand .brand-mark{grid-column:1;grid-row:1 / 3;position:relative;width:42px;height:42px;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:#fff;border:1px solid rgba(22,128,60,.18);box-shadow:0 4px 12px rgba(19,115,47,.14)}
+#vgPinOv .staff-page-brand .brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+#vgPinOv .staff-page-brand strong{grid-column:2;grid-row:1;display:block;text-align:left;font-size:16px;line-height:1.15;font-weight:950;letter-spacing:1.8px}
+#vgPinOv .staff-page-brand small{grid-column:2;grid-row:2;display:block;margin-top:4px;text-align:left;color:#7a8179;font-size:9px;font-weight:850;letter-spacing:1.55px}
+#vgPinOv .ic{width:66px;height:66px;margin:0 auto 12px;border-radius:20px;display:grid;place-items:center;font-size:35px;background:linear-gradient(145deg,#fff3c8,#f5dda0);border:1px solid #f1dfaa;box-shadow:0 9px 24px rgba(166,126,12,.14)}
+#vgPinOv h2{margin:0;font-size:24px;line-height:1.2;color:#173b25;letter-spacing:-.3px}
+#vgPinOv p{margin:8px 0 16px;font-size:14px;color:#66736a}
+#vgPinOv .phone-summary{display:none;margin:0 auto 12px;padding:10px 15px;width:max-content;max-width:100%;box-sizing:border-box;border-radius:13px;background:#fff8df;border:1px solid #f0dfab;color:#463711;font-size:14px;font-weight:850;letter-spacing:.3px}
+#vgPinOv .dots{display:flex;justify-content:center;gap:12px;margin:8px 0 12px}
+#vgPinOv .dots i{width:18px;height:18px;border-radius:50%;border:2px solid #d6dcd6;background:#fff;display:block;transition:background .15s,border-color .15s,transform .15s}
+#vgPinOv .dots i.on{border-color:#d5a91b;background:#f2c844;box-shadow:0 3px 10px rgba(166,126,12,.18);transform:scale(1.06)}
+#vgPinOv .msg{min-height:22px;font-weight:800;font-size:13px;color:#b42318;margin:0 0 6px}
+#vgPinOv .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+#vgPinOv .pad button{height:60px;border-radius:18px;border:1px solid #e7be43!important;background:linear-gradient(145deg,#fff0ad 0%,#f7d35c 55%,#edbb35 100%)!important;color:#3a2a00!important;font-size:24px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 15px rgba(166,126,12,.17),inset 0 1px 0 rgba(255,255,255,.65);transition:transform .12s,box-shadow .12s}
+#vgPinOv .pad button:active{background:linear-gradient(145deg,#f3cf53,#dda91f)!important;transform:translateY(1px) scale(.98);box-shadow:0 2px 6px rgba(166,126,12,.17)}
+#vgPinOv .pad button:focus-visible,#vgPinOv .nx:focus-visible,#vgPinOv .bk:focus-visible,#vgPinOv .x:focus-visible{outline:3px solid rgba(22,128,60,.35);outline-offset:3px}
+#vgPinOv .pad .go{background:linear-gradient(145deg,#fff0ad 0%,#f7d35c 55%,#edbb35 100%)!important;color:#3a2a00!important;border-color:#dda817!important}
+#vgPinOv .ph{width:100%;box-sizing:border-box;padding:15px;border-radius:15px;border:1.5px solid #d8e0d8;background:#fbfdfb;color:#1f3024;font-size:20px;font-weight:800;letter-spacing:2px;text-align:center;outline:0;transition:border-color .15s,box-shadow .15s}
+#vgPinOv .ph:focus{border-color:#16803c;box-shadow:0 0 0 4px rgba(22,128,60,.11)}
+#vgPinOv .ph::placeholder{color:#9a96a5;letter-spacing:0;font-size:15px;font-weight:600}
+#vgPinOv .nx{width:100%;margin-top:13px;height:56px;border-radius:16px;font-size:17px;font-weight:900;cursor:pointer;letter-spacing:.2px;background:linear-gradient(135deg,#16803c,#0d682f)!important;color:#fff!important;border:0!important;box-shadow:0 9px 20px rgba(19,115,47,.22);transition:transform .12s,filter .12s}
+#vgPinOv .nx:active{transform:translateY(1px);filter:brightness(.96)}
+#vgPinOv .bk{margin-top:13px;background:none;border:0;color:#176b35;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none}
+#vgPinOv .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:42px;height:42px;border-radius:50%;border:1px solid #e3e4ea;background:#fff;color:#504a5e;font-size:20px;cursor:pointer;box-shadow:0 6px 18px rgba(31,41,55,.10)}
 #vgPinOv .shake{animation:vgShake .35s}
+@media(max-height:700px){#vgPinOv.rider,#vgPinOv.admin{align-items:flex-start}#vgPinOv .staff-page-brand{top:calc(12px + env(safe-area-inset-top,0px))}#vgPinOv.rider .box,#vgPinOv.admin .box{margin-top:calc(82px + env(safe-area-inset-top,0px));margin-bottom:14px}}
 @keyframes vgShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 #vgStaffBox{margin:10px 0 14px;padding:12px;border-radius:16px;border:1.5px solid #d9cdf7;background:#faf7ff;color:#1b1230}
 #vgStaffBox h4{margin:0 0 4px;font-size:16px}
@@ -26476,6 +26566,7 @@ if(window.__vgStaff)return;window.__vgStaff=1;
 var OWNER='vedansh2811111@gmail.com',TTL=12*3600*1000,curUid=null,routed='';
 function sb(){try{return typeof supabaseClient!=='undefined'?supabaseClient:null}catch(e){return null}}
 function $(i){return document.getElementById(i)}
+function wp(role,p){return role==='admin'?p+'00':p}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
 function say(m){try{if(typeof window.stvnAlert==='function')return window.stvnAlert(m)}catch(e){}alert(m)}
 function missing(e){return !!e&&/could not find the function|schema cache|does not exist|PGRST202|42883|42P01/i.test((e.message||'')+(e.code||''))}
@@ -26490,88 +26581,124 @@ async function status(role){var c=sb();var r=await c.rpc('vg_staff_status',{p_ro
 function pinModal(role,mode){
   return new Promise(function(resolve){
     var old=$('vgPinOv');if(old)old.remove();
-    var cfg=role==='admin'?{ic:'🛡️',t:'Admin Login',s:'Owner PIN daalein'}:{ic:'🏍️',t:'Delivery Partner Login',s:'Apna PIN daalein'};
+    var staffHistoryKey='vg-staff-pin';
+    var staffHistoryArmed=false;
+    var cfg=role==='admin'?{ic:'🛡️',t:'Admin Login',s:'Enter owner PIN',brand:'VEDANT ADMIN',brandSubtitle:'ADMIN PANEL'}:{ic:'🏍️',t:'Delivery Partner Login',s:'Enter your PIN',brand:'VEDANT RIDER',brandSubtitle:'DELIVERY PARTNER'};
     var ov=document.createElement('div');ov.id='vgPinOv';ov.className=role;
     var pin='',stage=0,first='',busy=false,creating=(mode==='create'),login=(mode==='login'),phone='',inPhone=login;
-    var maxPin=role==='admin'&&login?6:6;
-    ov.innerHTML='<button type="button" class="x" aria-label="Close">✕</button><div class="box"><div class="ic">'+cfg.ic+'</div><h2></h2><p></p>'+
+    var maxPin=4;
+    ov.innerHTML='<button type="button" class="x" aria-label="Close">✕</button><div class="staff-page-brand"><span class="brand-mark"><img src="https://vedantgrocery.shop/logo.png" alt="Vedant Grocery Shop logo" width="42" height="42" decoding="async"></span><strong>'+cfg.brand+'</strong><small>'+cfg.brandSubtitle+'</small></div><div class="box"><div class="ic">'+cfg.ic+'</div><h2></h2><p></p><div class="phone-summary"></div>'+
       '<input class="ph" type="tel" inputmode="numeric" maxlength="10" placeholder="Mobile number" autocomplete="tel">'+
-      '<button type="button" class="nx">Aage →</button>'+
+      '<button type="button" class="nx">Next →</button>'+
       '<div class="dots"></div><div class="msg"></div><div class="pad">'+
       [1,2,3,4,5,6,7,8,9].map(function(n){return '<button type="button" data-k="'+n+'">'+n+'</button>'}).join('')+'<button type="button" data-k="b">⌫</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">✓</button></div>'+
-      '<button type="button" class="bk">← Number badlo</button></div>';
+      '<button type="button" class="bk">← Change number</button></div>';
     document.body.appendChild(ov);
-    var h2=ov.querySelector('h2'),p=ov.querySelector('p'),dots=ov.querySelector('.dots'),msg=ov.querySelector('.msg'),box=ov.querySelector('.box'),ph=ov.querySelector('.ph'),nx=ov.querySelector('.nx'),pad=ov.querySelector('.pad'),bk=ov.querySelector('.bk');
+    try{
+      if(typeof window.stvnPushHistoryOverlay==='function'){
+        window.stvnPushHistoryOverlay(staffHistoryKey);
+        staffHistoryArmed=true;
+      }else{
+        history.pushState(Object.assign({},history.state||{},{'__vedantGroceryOverlay':staffHistoryKey,vgStaffPin:1}),'',location.href);
+        staffHistoryArmed=true;
+      }
+    }catch(e){}
+    function staffBackHandler(){
+      if(!staffHistoryArmed||ov.isConnected===false)return;
+      var state=history.state||{};
+      if(state.__vedantGroceryOverlay===staffHistoryKey||state.vgStaffPin===1)return;
+      staffHistoryArmed=false;
+      window.removeEventListener('popstate',staffBackHandler);
+      document.removeEventListener('keydown',kd,true);
+      ov.remove();
+      resolve(false);
+    }
+    window.addEventListener('popstate',staffBackHandler);
+    var h2=ov.querySelector('h2'),p=ov.querySelector('p'),phoneSummary=ov.querySelector('.phone-summary'),dots=ov.querySelector('.dots'),msg=ov.querySelector('.msg'),box=ov.querySelector('.box'),ph=ov.querySelector('.ph'),nx=ov.querySelector('.nx'),pad=ov.querySelector('.pad'),bk=ov.querySelector('.bk');
     try{ph.value=localStorage.getItem('vgStaffPhone:'+role)||''}catch(e){}
     function paint(){
       ph.style.display=nx.style.display=inPhone?'':'none';
       dots.style.display=pad.style.display=inPhone?'none':'';
+      phoneSummary.style.display=!inPhone&&phone?'block':'none';
+      phoneSummary.textContent=phone?'📱 +91 '+phone:'';
       bk.style.display=(login&&!inPhone)?'':'none';
-      if(inPhone){h2.textContent=cfg.t;p.textContent='Apna mobile number daalein'}
-      else{h2.textContent=creating?(stage?'PIN dobara daalein':'Naya PIN banayein'):cfg.t;
-        p.textContent=creating?(stage?'Wahi PIN confirm karein':'4 se 6 digit ka PIN chunein'):(login?'+91 '+phone+' ka PIN daalein':cfg.s)}
-      var h='';for(var i=0;i<6;i++)h+='<i class="'+(i<pin.length?'on':'')+'"></i>';dots.innerHTML=h;
+      if(inPhone){h2.textContent=cfg.t;p.textContent='Enter your mobile number'}
+      else{h2.textContent=creating?(stage?'Re-enter PIN':'Create a new PIN'):cfg.t;
+        p.textContent=creating?(stage?'Confirm the same PIN':'Choose a 4-digit PIN'):(login?'Enter your 4-digit PIN':cfg.s)}
+      var h='';for(var i=0;i<4;i++)h+='<i class="'+(i<pin.length?'on':'')+'"></i>';dots.innerHTML=h;
     }
     function err(t){msg.textContent=t;box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake')}
-    function end(ok){document.removeEventListener('keydown',kd,true);ov.remove();resolve(ok)}
+    function end(ok){
+      document.removeEventListener('keydown',kd,true);
+      window.removeEventListener('popstate',staffBackHandler);
+      ov.remove();
+      if(staffHistoryArmed){
+        staffHistoryArmed=false;
+        var state=history.state||{};
+        if(state.__vedantGroceryOverlay===staffHistoryKey||state.vgStaffPin===1){
+          try{history.back()}catch(e){}
+        }
+      }
+      resolve(ok);
+    }
     function toPin(){
       var v=ph.value.replace(/\D/g,'');if(v.length===12&&v.slice(0,2)==='91')v=v.slice(2);
-      if(!/^[6-9][0-9]{9}$/.test(v)){err('Sahi 10 digit mobile number daalein');return}
+      if(!/^[6-9][0-9]{9}$/.test(v)){err('Enter a valid 10-digit mobile number');return}
       phone=v;inPhone=false;pin='';msg.textContent='';paint();
     }
     async function submit(){
       if(busy)return;
-      if(pin.length<4){err('Kam se kam 4 digit daalein');return}
+      if(pin.length<4){err('Enter all 4 digits');return}
       var c=sb();msg.textContent='';
       if(creating){
         if(!stage){first=pin;pin='';stage=1;paint();return}
-        if(pin!==first){err('PIN match nahi hua, dobara banayein');pin='';first='';stage=0;paint();return}
-        busy=true;var r=await c.rpc('vg_staff_set_first_pin',{p_role:role,p_pin:pin});busy=false;
-        if(r.error||!r.data||!r.data.ok){err(r.error?r.error.message:'PIN save nahi hua');pin='';paint();return}
+        if(pin!==first){err('PINs do not match. Try again');pin='';first='';stage=0;paint();return}
+        busy=true;var r=await c.rpc('vg_staff_set_first_pin',{p_role:role,p_pin:wp(role,pin)});busy=false;
+        if(r.error||!r.data||!r.data.ok){err(r.error?r.error.message:'Could not save PIN');pin='';paint();return}
         setOk(role);end(true);return;
       }
       if(login){
-        busy=true;msg.style.color='#ffe08a';msg.textContent='Check ho raha hai…';
-        var r2=await c.functions.invoke('staff-login',{body:{role:role,phone:phone,pin:pin}});
+        busy=true;msg.style.color='#ffe08a';msg.textContent='Checking…';
+        var r2=await c.functions.invoke('staff-login',{body:{role:role,phone:phone,pin:wp(role,pin)}});
         busy=false;msg.style.color='';
-        if(r2.error){err('Login service chalu nahi hai. Owner ko staff-login function deploy karna hai.');pin='';paint();return}
+        if(r2.error){err('Login service is not available. Please contact the owner.');pin='';paint();return}
         var d=r2.data||{};
         if(!d.ok){
-          if(d.error==='locked')err('Bahut galat PIN. 10 minute baad try karein.');
-          else if(d.error==='wrong')err(d.left!=null?('Galat number ya PIN. '+d.left+' try bache.'):'Galat number ya PIN.');
-          else if(d.error==='admin_pin_6')err('Admin PIN 6 digit ka hona chahiye.');
-          else if(d.error==='bad_input')err('Number ya PIN sahi nahi hai.');
-          else err('Login nahi hua'+(d.detail?': '+d.detail:'.'));
+          if(d.error==='locked')err('Too many wrong attempts. Try again in 10 minutes.');
+          else if(d.error==='wrong')err(d.left!=null?('Wrong number or PIN. '+d.left+' attempts left.'):'Wrong number or PIN.');
+          else if(d.error==='admin_pin_6')err('PIN must be 4 digits.');
+          else if(d.error==='bad_input')err('Invalid number or PIN.');
+          else err('Login failed'+(d.detail?': '+d.detail:'.'));
           pin='';paint();return;
         }
         var vo=await c.auth.verifyOtp({token_hash:d.token_hash,type:'email'});
         if(vo.error)vo=await c.auth.verifyOtp({token_hash:d.token_hash,type:'magiclink'});
-        if(vo.error){err('Session nahi bana: '+vo.error.message);pin='';paint();return}
+        if(vo.error){err('Could not start session: '+vo.error.message);pin='';paint();return}
         await sess();setOk(role);try{localStorage.setItem('vgStaffPhone:'+role,phone)}catch(e){}
         end(true);return;
       }
-      busy=true;var v=await c.rpc('vg_staff_verify',{p_role:role,p_pin:pin});busy=false;
+      busy=true;var v=await c.rpc('vg_staff_verify',{p_role:role,p_pin:wp(role,pin)});busy=false;
       var d2=v.data||{};
       if(v.error){err(v.error.message);pin='';paint();return}
       if(d2.ok){setOk(role);end(true);return}
-      if(d2.error==='locked')err('Bahut galat PIN. 10 minute baad try karein.');
-      else if(d2.error==='wrong')err('Galat PIN. '+d2.left+' try bache.');
-      else if(d2.error==='no_access')err('Is account ko access nahi mila.');
-      else err('PIN verify nahi hua.');
+      if(d2.error==='locked')err('Too many wrong attempts. Try again in 10 minutes.');
+      else if(d2.error==='wrong')err('Wrong PIN. '+d2.left+' attempts left.');
+      else if(d2.error==='no_access')err('This account has no access.');
+      else err('Could not verify PIN.');
       pin='';paint();
     }
     function press(k){
       if(busy||inPhone)return;
       if(k==='ok')return submit();
       if(k==='b'){pin=pin.slice(0,-1);msg.textContent='';paint();return}
-      if(pin.length<maxPin){pin+=k;msg.textContent='';paint()}
+      if(pin.length<maxPin){pin+=k;msg.textContent='';paint();if(pin.length===4)setTimeout(submit,160)}
     }
     function kd(e){
-      if(inPhone){if(e.key==='Enter'){toPin();e.preventDefault()}else if(e.key==='Escape')end(false);return}
+      if(inPhone){if(e.key==='Enter'){toPin();e.preventDefault()}else if(e.key==='Escape'&&!document.documentElement.dataset.vgapp)end(false);return}
       if(e.key>='0'&&e.key<='9'){press(e.key);e.preventDefault()}
       else if(e.key==='Backspace'){press('b');e.preventDefault()}
       else if(e.key==='Enter'){press('ok');e.preventDefault()}
-      else if(e.key==='Escape')end(false);
+      else if(e.key==='Escape'&&!document.documentElement.dataset.vgapp)end(false);
     }
     ov.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
       if(t.classList.contains('x'))return end(false);
@@ -26586,13 +26713,14 @@ function pinModal(role,mode){
 window.vgStaffGate=async function(role){
   var s=await sess();
   if(unlocked(role))return true;
+  if(s&&String(s.user.email||'').toLowerCase()===OWNER){setOk(role);return true}
   if(s){
     var em=String(s.user.email||'').toLowerCase();
     var st=await status(role);
     if(st.missing){
       if(role==='admin'&&em===OWNER){console.warn('staff_access.sql run nahi hua: Admin PIN abhi band hai');setOk('admin');return true}
     }else if(!st.error&&st.access){
-      if(st.locked){say('Bahut galat PIN daale gaye. 10 minute baad try karein.');return false}
+      if(st.locked){say('Too many wrong attempts. Try again in 10 minutes.');return false}
       return await pinModal(role,st.pin_set?'enter':'create');
     }
   }
@@ -26613,16 +26741,16 @@ function link(h){return location.origin+location.pathname+'#'+h}
 function buildBox(){
   var sec=$('vgrAdminSection');if(!sec||$('vgStaffBox'))return;
   var b=document.createElement('div');b.id='vgStaffBox';
-  b.innerHTML='<h4>🔑 Delivery Partner Access (Mobile number + PIN)</h4><small>Rider ka mobile number aur PIN yahan banao. Rider <b>#rider</b> link kholkar number + PIN se login karega, Gmail ki zaroorat nahi. Aap jitne chahein utne rider bana sakte ho.</small>'+
-  '<input id="vgStName" placeholder="Rider ka naam" maxlength="60"><input id="vgStPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Rider ka mobile number (10 digit)"><input id="vgStPin" inputmode="numeric" maxlength="6" placeholder="PIN (4 se 6 digit)">'+
-  '<div class="row"><button type="button" class="b" data-vgs="add">➕ Rider ko access do</button></div><div id="vgStMsg" class="admin-small" style="margin-top:6px"></div><div id="vgStList"></div><hr>'+
-  '<h4>🛡️ Admin Login (Number + PIN)</h4><small>Admin page <b>#admin</b> link se khulta hai. Apna mobile number aur <b>6 digit</b> PIN yahan set karo.</small><input id="vgAdPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Aapka (Owner) mobile number"><input id="vgAdPin" inputmode="numeric" maxlength="6" placeholder="Admin PIN (6 digit)"><div class="row"><button type="button" class="b p" data-vgs="admpin">🔐 Admin number + PIN set karo</button></div><hr>'+
-  '<small>Links (copy karke bhej sakte ho):</small><div class="lk">Admin: '+esc(link('admin'))+'</div><div class="lk">Rider: '+esc(link('rider'))+'</div><div class="row"><button type="button" class="b s" data-vgs="cpa">📋 Admin link</button><button type="button" class="b s" data-vgs="cpr">📋 Rider link</button></div>';
+  b.innerHTML='<h4>🔑 Delivery Partner Access (Mobile number + PIN)</h4><small>Create the delivery partner mobile number and 4-digit PIN here. They log in from the <b>#rider</b> link with number + PIN, no Gmail needed. Add as many as you like.</small>'+
+  '<input id="vgStName" placeholder="Rider name" maxlength="60"><input id="vgStPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Rider mobile number (10 digit)"><input id="vgStPin" inputmode="numeric" maxlength="4" placeholder="PIN (4 digit)">'+
+  '<div class="row"><button type="button" class="b" data-vgs="add">➕ Give rider access</button></div><div id="vgStMsg" class="admin-small" style="margin-top:6px"></div><div id="vgStList"></div><hr>'+
+  '<h4>🛡️ Admin Login (Number + PIN)</h4><small>Admin page opens from the <b>#admin</b> link. Set your mobile number and a <b>4-digit</b> PIN here. Owner Gmail login never asks for a PIN.</small><input id="vgAdPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Your (Owner) mobile number"><input id="vgAdPin" inputmode="numeric" maxlength="4" placeholder="Admin PIN (4 digit)"><div class="row"><button type="button" class="b p" data-vgs="admpin">🔐 Set admin number + PIN</button></div><hr>'+
+  '<small>Links (copy and share):</small><div class="lk">Admin: '+esc(link('admin'))+'</div><div class="lk">Rider: '+esc(link('rider'))+'</div><div class="row"><button type="button" class="b s" data-vgs="cpa">📋 Admin link</button><button type="button" class="b s" data-vgs="cpr">📋 Rider link</button></div>';
   var h=sec.querySelector('h3');if(h)h.insertAdjacentElement('afterend',b);else sec.insertBefore(b,sec.firstChild);
   b.addEventListener('click',onBox);loadStaff();
 }
 function setMsg(t,ok){var m=$('vgStMsg');if(m){m.textContent=t||'';m.style.color=ok?'#166534':'#b91c1c'}}
-function errText(r){var d=r.data||{},e=r.error?r.error.message:d.error;var map={bad_phone:'Sahi 10 digit mobile number daalein.',bad_pin:'PIN sahi format mein nahi hai.',phone_in_use:'Ye number pehle se kisi aur entry mein hai.',not_owner:'Sirf Owner ye kar sakta hai.'};return '❌ '+(map[e]||e||'Save nahi hua')}
+function errText(r){var d=r.data||{},e=r.error?r.error.message:d.error;var map={bad_phone:'Enter a valid 10-digit mobile number.',bad_pin:'Invalid PIN format.',phone_in_use:'This number is already used by another entry.',not_owner:'Only the owner can do this.'};return '❌ '+(map[e]||e||'Could not save')}
 async function loadStaff(){
   var c=sb();if(!c)return;
   var r=await c.from('vg_staff_access').select('*').eq('role','rider').order('created_at',{ascending:false});
@@ -26639,36 +26767,36 @@ async function onBox(e){
   var row=staffRows.filter(function(x){return x.id===id})[0];
   if(a==='add'){
     var n=$('vgStName').value.trim(),m=$('vgStPhone').value.replace(/\D/g,''),p=$('vgStPin').value.trim();
-    if(!n)return setMsg('Rider ka naam daalein.');
-    if(!/^[6-9][0-9]{9}$/.test(m))return setMsg('Sahi 10 digit mobile number daalein.');
-    if(!/^\d{4,6}$/.test(p))return setMsg('PIN 4 se 6 digit ka hona chahiye.');
+    if(!n)return setMsg('Enter the rider name.');
+    if(!/^[6-9][0-9]{9}$/.test(m))return setMsg('Enter a valid 10-digit mobile number.');
+    if(!/^\d{4}$/.test(p))return setMsg('PIN must be exactly 4 digits.');
     var r=await c.rpc('vg_staff_owner_save_phone',{p_role:'rider',p_phone:m,p_name:n,p_pin:p});
     if(r.error||!r.data||!r.data.ok)return setMsg(errText(r));
-    $('vgStName').value='';$('vgStPhone').value='';$('vgStPin').value='';setMsg('✅ '+m+' ko rider access mil gaya.',true);loadStaff();
+    $('vgStName').value='';$('vgStPhone').value='';$('vgStPin').value='';setMsg('✅ '+m+' now has rider access.',true);loadStaff();
   }else if(a==='pin'){var pr=$('vgPr'+id);if(pr)pr.hidden=!pr.hidden}
   else if(a==='pinsave'&&row){
     var pv=$('vgPr'+id).querySelector('input').value.trim();
-    if(!/^\d{4,6}$/.test(pv))return setMsg('PIN 4 se 6 digit ka hona chahiye.');
+    if(!/^\d{4}$/.test(pv))return setMsg('PIN must be exactly 4 digits.');
     var r2=row.phone?await c.rpc('vg_staff_owner_save_phone',{p_role:'rider',p_phone:row.phone,p_name:row.name,p_pin:pv}):await c.rpc('vg_staff_owner_save',{p_role:'rider',p_email:row.email,p_name:row.name,p_pin:pv});
     if(r2.error||!r2.data||!r2.data.ok)return setMsg(errText(r2));
-    setMsg('✅ PIN badal diya.',true);loadStaff();
+    setMsg('✅ PIN updated.',true);loadStaff();
   }else if(a==='tg'&&row){
     var r3=await c.from('vg_staff_access').update({active:!row.active,failed_attempts:0,locked_until:null}).eq('id',id);
     if(r3.error)return setMsg('❌ '+r3.error.message);loadStaff();
   }else if(a==='del'&&row){
-    if(!confirm((row.phone||row.email)+' ka rider access hata dein?'))return;
+    if(!confirm((row.phone||row.email)+' - remove rider access?'))return;
     var r4=await c.from('vg_staff_access').delete().eq('id',id);
     if(r4.error)return setMsg('❌ '+r4.error.message);loadStaff();
   }else if(a==='admpin'){
     var ap=$('vgAdPhone').value.replace(/\D/g,''),pp=$('vgAdPin').value.trim();
-    if(!/^[6-9][0-9]{9}$/.test(ap))return setMsg('Apna sahi 10 digit mobile number daalein.');
-    if(!/^\d{6}$/.test(pp))return setMsg('Admin PIN poora 6 digit ka hona chahiye.');
-    var r5=await c.rpc('vg_staff_owner_save_phone',{p_role:'admin',p_phone:ap,p_name:'Owner',p_pin:pp});
+    if(!/^[6-9][0-9]{9}$/.test(ap))return setMsg('Enter your valid 10-digit mobile number.');
+    if(!/^\d{4}$/.test(pp))return setMsg('Admin PIN must be exactly 4 digits.');
+    var r5=await c.rpc('vg_staff_owner_save_phone',{p_role:'admin',p_phone:ap,p_name:'Owner',p_pin:wp('admin',pp)});
     if(r5.error||!r5.data||!r5.data.ok)return setMsg(errText(r5));
-    $('vgAdPhone').value='';$('vgAdPin').value='';setMsg('✅ Admin number + PIN set ho gaya.',true);
+    $('vgAdPhone').value='';$('vgAdPin').value='';setMsg('✅ Admin number + PIN saved.',true);
   }else if(a==='cpa'||a==='cpr'){
     var u=link(a==='cpa'?'admin':'rider');
-    try{await navigator.clipboard.writeText(u);setMsg('📋 Link copy ho gaya.',true)}catch(x){setMsg(u,true)}
+    try{await navigator.clipboard.writeText(u);setMsg('📋 Link copied.',true)}catch(x){setMsg(u,true)}
   }
 }
 /* ---------- link routing: site/#admin , site/#rider ---------- */
@@ -26696,7 +26824,7 @@ function init(){
   var c=sb();
   if(c){c.auth.onAuthStateChange(function(ev,session){
     curUid=session&&session.user?session.user.id:null;
-    if(ev==='SIGNED_OUT'){clearOk();document.documentElement.classList.remove('vg-rider-ok');return}
+    if(ev==='SIGNED_OUT'){clearOk();document.documentElement.classList.remove('vg-rider-ok');if(document.documentElement.dataset.vgapp)setTimeout(function(){routed='';runRoute()},500);return}
     if(session)setTimeout(refreshAllowed,700);
   })}
   sess().then(refreshAllowed);
