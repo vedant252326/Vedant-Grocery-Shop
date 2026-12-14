@@ -138,7 +138,7 @@
     var name=r==='admin'?'Vedant Admin':'Vedant Delivery';
     var short=r==='admin'?'Admin':'Delivery';
     var color=r==='admin'?'#3b1d8f':'#0f7a3a';
-    var roleIcon=r==='admin'?'admin-app-icon.svg':'delivery-app-icon.svg';
+    var roleIcon=r==='admin'?'admin-app-icon':'delivery-app-icon';
     var base=new URL('./',location.href);
     var start=new URL('./?app='+r,location.href);
     var manifest={
@@ -152,7 +152,8 @@
       background_color:color,
       theme_color:color,
       icons:[
-        {src:new URL('icons/'+roleIcon,base).href,sizes:'any',type:'image/svg+xml',purpose:'any'}
+        {src:new URL('icons/'+roleIcon+'-192.png',base).href,sizes:'192x192',type:'image/png',purpose:'any'},
+        {src:new URL('icons/'+roleIcon+'-512.png',base).href,sizes:'512x512',type:'image/png',purpose:'any'}
       ]
     };
     if(!link){link=document.createElement('link');link.rel='manifest';document.head.appendChild(link)}
@@ -27020,4 +27021,3 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
-<!-- ===== /VG STAFF ACCESS ===== -->
