@@ -83,7 +83,6 @@
 <link rel="icon" type="image/png" sizes="48x48" href="https://vedantgrocery.shop/favicon-48.png">
 <link rel="icon" type="image/png" href="https://vedantgrocery.shop/logo.png">
 <link rel="apple-touch-icon" href="https://vedantgrocery.shop/logo.png">
-<link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#fbd34a">
 <style>html{background:var(--vgy,#fbd34a)}</style>
 <script id="vg-brand-color-early">
@@ -113,7 +112,61 @@
   try{var c=localStorage.getItem(KEY);if(ok(c))window.vgBrandYellowApply(c,false,false)}catch(e){}
 })();
 </script>
-<script id="vg-app-role">(function(){try{var h=(location.hash||'').replace(/^#\/?/,'').toLowerCase().split(/[?&=\/]/)[0];var r=h==='admin'?'admin':(h==='rider'||h==='delivery'||h==='partner')?'rider':'';var st=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(!r&&st)r=sessionStorage.getItem('vgAppRole')||'';if(r){sessionStorage.setItem('vgAppRole',r);document.documentElement.setAttribute('data-vgapp',r);if(!/^#\/?(admin|rider|delivery|partner)/i.test(location.hash))history.replaceState(null,'',location.pathname+location.search+'#'+r)}}catch(e){}})();</script>
+<script id="vg-app-role">
+(function(){
+  try{
+    var h=(location.hash||'').replace(/^#\/?/,'').toLowerCase().split(/[?&=\/]/)[0];
+    var app=new URLSearchParams(location.search).get('app');
+    app=String(app||'').toLowerCase();
+    var r=h==='admin'?'admin':(h==='rider'||h==='delivery'||h==='partner')?'rider':
+      app==='admin'?'admin':app==='rider'?'rider':'';
+    var standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+    if(!r&&standalone){try{r=sessionStorage.getItem('vgAppRole')||''}catch(e){}}
+    var link=document.querySelector('link[rel="manifest"]');
+    if(!r){
+      if(!link){link=document.createElement('link');link.rel='manifest';document.head.appendChild(link)}
+      link.href=new URL('./manifest.webmanifest',location.href).href;
+      return;
+    }
+    try{sessionStorage.setItem('vgAppRole',r)}catch(e){}
+    document.documentElement.setAttribute('data-vgapp',r);
+    if(!/^#\/?(admin|rider|delivery|partner)/i.test(location.hash)){
+      try{history.replaceState(null,'',location.pathname+location.search+'#'+r)}
+      catch(e){console.warn('Could not restore the app role in the URL:',e)}
+    }
+
+    var name=r==='admin'?'Vedant Admin':'Vedant Delivery';
+    var short=r==='admin'?'Admin':'Delivery';
+    var color=r==='admin'?'#3b1d8f':'#0f7a3a';
+    var base=new URL('./',location.href);
+    var start=new URL('./?app='+r,location.href);
+    var manifest={
+      id:start.href,
+      name:name,
+      short_name:short,
+      start_url:start.href,
+      scope:base.href,
+      display:'standalone',
+      orientation:'portrait',
+      background_color:color,
+      theme_color:color,
+      icons:[
+        {src:new URL('icons/app-icon-192.png',base).href,sizes:'192x192',type:'image/png',purpose:'any'},
+        {src:new URL('icons/app-icon-512.png',base).href,sizes:'512x512',type:'image/png',purpose:'any'}
+      ]
+    };
+    if(!link){link=document.createElement('link');link.rel='manifest';document.head.appendChild(link)}
+    link.type='application/manifest+json';
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));
+    document.title=name;
+    [['apple-mobile-web-app-title',name],['theme-color',color]].forEach(function(p){
+      var meta=document.querySelector('meta[name="'+p[0]+'"]');
+      if(!meta){meta=document.createElement('meta');meta.name=p[0];document.head.appendChild(meta)}
+      meta.content=p[1];
+    });
+  }catch(e){console.error('Could not prepare role-specific app install:',e)}
+})();
+</script>
 <style id="vg-app-cover">html[data-vgapp]:not(.vgapp-ready) body::after{content:"Loading…";position:fixed;inset:0;z-index:2147483200;display:grid;place-items:center;font:800 18px system-ui,sans-serif;color:#ffe08a;background:radial-gradient(120% 90% at 50% 0,#0f7a3a,#062a15 70%)}html[data-vgapp="admin"]:not(.vgapp-ready) body::after{background:radial-gradient(120% 90% at 50% 0,#3b1d8f,#120a2e 70%)}</style>
 <script id="vgr-boot">try{if(localStorage.getItem("vgRiderMode")==="rider"){document.documentElement.classList.add("vgr-boot");setTimeout(function(){document.documentElement.classList.remove("vgr-boot")},7000)}}catch(e){}</script>
 <style id="vgFestEarly">
@@ -9783,8 +9836,36 @@ function modernUIInit(){
     const currentPage=document.querySelector(".page.active")?.id.replace(/^page-/,"");
     if(page==="cart"&&currentPage&&currentPage!=="cart")window.stvnCartReturnPage=currentPage;
     else if(page!=="cart"&&page!=="checkout")window.stvnCartReturnPage=page;
+    if(page==="admin"&&!navigationOptions?.adminAuthCheckComplete){
+      supabaseClient.auth.getSession().then(({data,error})=>{
+        if(error){
+          console.error("Could not verify Admin session:",error);
+          window.stvnAlert("Could not verify your Owner sign-in. Please refresh and try again.");
+          return;
+        }
+        const session=data&&data.session;
+        if(stvnIsOwnerSession(session)){
+          stvnApplyAdminAccess(session);
+          window.showPage("admin",Object.assign({},navigationOptions,{adminAuthCheckComplete:true}));
+          return;
+        }
+        if(typeof window.vgStaffGate==="function"){
+          window.vgStaffGate("admin").then(ok=>{
+            if(ok)window.showPage("admin",Object.assign({},navigationOptions,{adminAuthCheckComplete:true}));
+          }).catch(error=>{
+            console.error("Admin PIN verification failed:",error);
+            window.stvnAlert("Could not verify Admin access. Please try again.");
+          });
+          return;
+        }
+        window.showPage("admin",Object.assign({},navigationOptions,{adminAuthCheckComplete:true}));
+      }).catch(error=>{
+        console.error("Could not verify Admin session:",error);
+        window.stvnAlert("Could not verify your Owner sign-in. Please refresh and try again.");
+      });
+      return;
+    }
     if(page==="admin"){
-      if(typeof window.vgStaffGate==="function"&&!(window.vgStaffUnlocked&&window.vgStaffUnlocked("admin"))){window.vgStaffGate("admin").then(function(ok){if(ok)window.showPage("admin")});return;}
       const sessionPromise=supabaseClient.auth.getSession();
       // Hide the admin route immediately unless the current Supabase session is the owner.
       if(!window.__stvnOwnerAdminAuthorized){
@@ -13458,12 +13539,10 @@ body > .modern-nav, .modern-nav{display:none!important}
 </style>
 
 <script id="stvn-pwa-service-worker">
-// GitHub Pages project-site safe: resolve sw.js and scope relative to this app folder.
+// Resolve the worker relative to the app folder; role-specific manifests use blob URLs.
 (function(){
   if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
-  const manifest = document.querySelector('link[rel="manifest"]');
-  if (!manifest) return;
-  const appBase = new URL('./', manifest.href);
+  const appBase = new URL('./', document.baseURI);
   const workerUrl = new URL('sw.js', appBase);
   window.addEventListener('load', function(){
     var hadController = !!navigator.serviceWorker.controller;
@@ -22317,18 +22396,9 @@ body.dark #page-admin [id^="admin"][id$="Section"] h3{color:#ffe08a}
 var R=document.documentElement,role=R.dataset.vgapp||'';
 /* separate install / shortcut for admin & delivery partner */
 if(role){
-  var link=document.querySelector('link[rel="manifest"]'),mu=link?link.href:location.origin+'/manifest.webmanifest';
-  var name=role==='admin'?'Vedant Admin':'Vedant Delivery',short=role==='admin'?'Admin':'Delivery',col=role==='admin'?'#3b1d8f':'#0f7a3a';
-  var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
+  var name=role==='admin'?'Vedant Admin':'Vedant Delivery',col=role==='admin'?'#3b1d8f':'#0f7a3a';
   document.title=name;
   [['apple-mobile-web-app-title',name],['theme-color',col]].forEach(function(p){var m=document.querySelector('meta[name="'+p[0]+'"]');if(!m){m=document.createElement('meta');m.name=p[0];document.head.appendChild(m)}m.content=p[1]});
-  fetch(mu).then(function(r){return r.json()}).catch(function(){return {}}).then(function(m){
-    var icons=(m.icons||[]).map(function(i){return Object.assign({},i,{src:new URL(i.src,mu).href})});
-    if(!icons.length)icons=[{src:location.origin+'/logo.png',sizes:'512x512',type:'image/png',purpose:'any'}];
-    var man={name:name,short_name:short,id:base+'?app='+role,start_url:location.origin+location.pathname+'#'+role,scope:base,display:'standalone',orientation:'portrait',background_color:col,theme_color:col,icons:icons};
-    var u=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));
-    if(link)link.href=u;else{link=document.createElement('link');link.rel='manifest';link.href=u;document.head.appendChild(link)}
-  });
   /* hide cover once login screen / rider page / admin page is showing */
   var t0=Date.now(),iv=setInterval(function(){
     var a=document.getElementById('page-admin'),ok=!!document.getElementById('vgPinOv')||R.classList.contains('vgr-active')||(role==='admin'&&a&&a.offsetWidth>0&&a.offsetHeight>0)||Date.now()-t0>12000;
@@ -26563,7 +26633,7 @@ html:not(.vg-rider-ok) #vgMenuRider,html:not(.vg-rider-ok) .vga-rider{display:no
 <script id="vg-staff-js">
 (function(){
 if(window.__vgStaff)return;window.__vgStaff=1;
-var OWNER='vedansh2811111@gmail.com',TTL=12*3600*1000,curUid=null,routed='';
+var OWNER='vedansh2811111@gmail.com',TTL=12*3600*1000,curUid=null,routed='',gatePending={};
 function sb(){try{return typeof supabaseClient!=='undefined'?supabaseClient:null}catch(e){return null}}
 function $(i){return document.getElementById(i)}
 function wp(role,p){return role==='admin'?p+'00':p}
@@ -26665,7 +26735,7 @@ function pinModal(role,mode){
         var d=r2.data||{};
         if(!d.ok){
           if(d.error==='locked')err('Too many wrong attempts. Try again in 10 minutes.');
-          else if(d.error==='wrong')err(d.left!=null?('Wrong number or PIN. '+d.left+' attempts left.'):'Wrong number or PIN.');
+          else if(d.error==='wrong')err(role==='admin'?'Wrong number or PIN. Try again.':d.left!=null?('Wrong number or PIN. '+d.left+' attempts left.'):'Wrong number or PIN.');
           else if(d.error==='admin_pin_6')err('PIN must be 4 digits.');
           else if(d.error==='bad_input')err('Invalid number or PIN.');
           else err('Login failed'+(d.detail?': '+d.detail:'.'));
@@ -26682,7 +26752,7 @@ function pinModal(role,mode){
       if(v.error){err(v.error.message);pin='';paint();return}
       if(d2.ok){setOk(role);end(true);return}
       if(d2.error==='locked')err('Too many wrong attempts. Try again in 10 minutes.');
-      else if(d2.error==='wrong')err('Wrong PIN. '+d2.left+' attempts left.');
+      else if(d2.error==='wrong')err(role==='admin'?'Wrong PIN. Try again.':'Wrong PIN. '+d2.left+' attempts left.');
       else if(d2.error==='no_access')err('This account has no access.');
       else err('Could not verify PIN.');
       pin='';paint();
@@ -26710,21 +26780,31 @@ function pinModal(role,mode){
   });
 }
 /* ---------- gate ---------- */
-window.vgStaffGate=async function(role){
-  var s=await sess();
-  if(unlocked(role))return true;
-  if(s&&String(s.user.email||'').toLowerCase()===OWNER){setOk(role);return true}
-  if(s){
-    var em=String(s.user.email||'').toLowerCase();
-    var st=await status(role);
-    if(st.missing){
-      if(role==='admin'&&em===OWNER){console.warn('staff_access.sql run nahi hua: Admin PIN abhi band hai');setOk('admin');return true}
-    }else if(!st.error&&st.access){
-      if(st.locked){say('Too many wrong attempts. Try again in 10 minutes.');return false}
-      return await pinModal(role,st.pin_set?'enter':'create');
+window.vgStaffGate=function(role){
+  if(gatePending[role])return gatePending[role];
+  var pending=(async function(){
+    var s=await sess();
+    if(unlocked(role))return true;
+    if(role==='admin'&&stvnIsOwnerSession(s)){setOk(role);return true}
+    if(s){
+      var em=String(s.user.email||'').toLowerCase();
+      var st=await status(role);
+      if(st.missing){
+        if(role==='admin'&&em===OWNER){console.warn('staff_access.sql run nahi hua: Admin PIN abhi band hai');setOk('admin');return true}
+      }else if(!st.error&&st.access){
+        if(st.locked){say('Too many wrong attempts. Try again in 10 minutes.');return false}
+        return await pinModal(role,st.pin_set?'enter':'create');
+      }
     }
-  }
-  return await pinModal(role,'login');
+    return await pinModal(role,'login');
+  })();
+  gatePending[role]=pending;
+  pending.then(function(){
+    if(gatePending[role]===pending)delete gatePending[role];
+  },function(){
+    if(gatePending[role]===pending)delete gatePending[role];
+  });
+  return pending;
 };
 /* ---------- rider menu only for allowed accounts ---------- */
 async function refreshAllowed(){
@@ -26804,8 +26884,8 @@ function routeName(){
   var h=(location.hash||'').replace(/^#\/?/,'').toLowerCase().split(/[?&=\/]/)[0];
   var p=(location.pathname||'').replace(/\/+$/,'').split('/').pop().toLowerCase();
   var q=(location.search||'').toLowerCase(),n=h||p;
-  if(n==='admin'||/(^|[?&])admin(=|&|$)/.test(q))return 'admin';
-  if(n==='rider'||n==='delivery'||n==='partner'||n==='rider-signup')return 'rider';
+  if(n==='admin'||/(^|[?&])admin(=|&|$)/.test(q)||/(^|[?&])app=admin(&|$)/.test(q))return 'admin';
+  if(n==='rider'||n==='delivery'||n==='partner'||n==='rider-signup'||/(^|[?&])app=rider(&|$)/.test(q))return 'rider';
   return '';
 }
 function runRoute(){
