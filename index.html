@@ -2767,7 +2767,10 @@ button,input,select,textarea{font:inherit}
    <p class="stvn-profile-note">This address is saved in this browser only. Syncing it across all devices needs database integration.</p>
   </section>
   <section class="stvn-profile-section" id="stvnProfileSectionOrders">
-   <p class="stvn-profile-note">Order history available in this browser</p><div id="stvnProfileOrdersList"></div>
+   <p class="stvn-profile-note">Order history available in this browser</p>
+   <button type="button" class="stvn-profile-save" onclick="window.vgEnablePush('customer').catch(function(error){document.getElementById('vgCustomerPushMessage').textContent='❌ '+error.message})">🔔 Enable order notifications</button>
+   <p id="vgCustomerPushMessage" class="stvn-profile-note" role="status" aria-live="polite"></p>
+   <div id="stvnProfileOrdersList"></div>
   </section>
   <section class="stvn-profile-section" id="stvnProfileSectionCustomerCare">
    <p class="stvn-profile-note">Contact us for help with orders, payments, delivery or complaints.</p>
@@ -3164,6 +3167,7 @@ onclick="toggleAdminOrdersView()">
 </button>
 
 <button id="admin-sound-email-toggle" class="admin-btn" type="button" aria-expanded="false" aria-controls="adminSoundEmailSection" onclick="toggleAdminPanel('adminSoundEmailSection','admin-sound-email-toggle','🔔 Sound & Email','✕ Close Sound & Email');loadOrderNotificationSettings()">🔔 Sound & Email</button>
+<button id="admin-push-notification-toggle" class="admin-btn" type="button" aria-expanded="false" aria-controls="vgPushAdminSection" onclick="toggleAdminPanel('vgPushAdminSection','admin-push-notification-toggle','📣 Push Notifications','✕ Close Push Notifications')">📣 Push Notifications</button>
 <button id="admin-shop-status-toolbar-toggle" class="admin-btn" type="button" onclick="toggleShopStatusPanel();document.getElementById('adminShopStatusSection')?.scrollIntoView({behavior:'smooth',block:'nearest'})">🏪 Shop Status</button>
 <button id="admin-view-withdrawal-status" class="admin-btn" type="button" aria-expanded="false" aria-controls="stvnWithdrawalAdmin" onclick="window.toggleWithdrawalStatusPanel()">💸 Withdrawal Status</button>
 <button id="admin-festival-toolbar-toggle" class="admin-btn stvn-admin-quick-toggle" type="button" aria-expanded="false" aria-controls="adminFestivalPanel" onclick="vgFestToggle();var p=document.getElementById('adminFestivalPanel');if(p&&!p.hidden)document.getElementById('adminFestivalSection')?.scrollIntoView({behavior:'smooth',block:'nearest'})">🎉 Festival</button>
@@ -3250,6 +3254,23 @@ Logout
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="admin-btn" onclick="testAdminOrderSound()">🔊 Test Sound</button><button type="button" class="admin-btn" onclick="loadOrderNotificationSettings()">🔄 Reload</button></div>
   <p id="admin-order-notification-message" class="admin-small" role="status" aria-live="polite"></p>
   
+</section>
+
+<section id="vgPushAdminSection" class="section-card" aria-labelledby="vg-push-admin-heading" hidden style="margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);">
+  <div class="admin-section-heading-row"><h3 id="vg-push-admin-heading">📣 Customer Push Notice</h3></div>
+  <p class="admin-small">Send a title, message and optional image as a push notification to subscribed customers and show it as a website notice bar. New orders and order-status updates are sent automatically after push setup.</p>
+  <label for="vgPushTitle" class="admin-small">Notification title</label>
+  <input id="vgPushTitle" type="text" maxlength="80" placeholder="e.g. Fresh stock arrived!" style="width:100%;margin:5px 0 10px">
+  <label for="vgPushBody" class="admin-small">Message</label>
+  <textarea id="vgPushBody" rows="3" maxlength="240" placeholder="Write the message customers will receive…" style="width:100%;margin:5px 0 10px"></textarea>
+  <label for="vgPushImage" class="admin-small">Image (optional, up to 4 MB)</label>
+  <input id="vgPushImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="display:block;margin:6px 0 12px">
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" class="admin-btn" onclick="window.vgEnablePush('admin').catch(function(error){document.getElementById('vgAdminPushMessage').textContent='❌ '+error.message})">🔔 Enable Admin Alerts</button>
+    <button id="vgPushSendButton" type="button" class="admin-section-save-button" onclick="window.vgSendAdminBroadcast()">📣 Send to Customers</button>
+    <button type="button" class="admin-btn" onclick="window.vgHidePushAnnouncement()">Hide Current Website Notice</button>
+  </div>
+  <p id="vgAdminPushMessage" class="admin-small" role="status" aria-live="polite"></p>
 </section>
 
 <!-- ===== SHOP STATUS (collapsible; existing shop status feature) ===== -->
@@ -23727,7 +23748,7 @@ function stopRing(){
   try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}
 }
 function sysNotify(title,body){
-  try{if("Notification" in window&&Notification.permission==="granted"&&document.hidden){var n=new Notification(title,{body:body,tag:"vgr-order",renotify:true,requireInteraction:true});n.onclick=function(){window.focus();openOverlay();n.close()}}}catch(e){}
+  try{if("Notification" in window&&Notification.permission==="granted"&&document.hidden&&!localStorage.getItem("vgPushEnabled:rider")){var n=new Notification(title,{body:body,tag:"vgr-order",renotify:true,requireInteraction:true});n.onclick=function(){window.focus();openOverlay();n.close()}}}catch(e){}
 }
 async function getWake(){try{if("wakeLock" in navigator&&!S.wake){S.wake=await navigator.wakeLock.request("screen");S.wake.addEventListener("release",function(){S.wake=null})}}catch(e){}}
 function dropWake(){try{S.wake&&S.wake.release()}catch(e){}S.wake=null}
@@ -23747,7 +23768,7 @@ function goShop(){
 }
 function updatePill(){
   var p=$("vgrPill");if(!p)return;
-  var show=!!(S.me&&S.uid&&!S.open);
+  var show=!!(S.me&&S.uid&&S.me.on_duty&&!S.open);
   p.classList.toggle("show",show);
   p.classList.toggle("hot",!!(show&&(S.active||S.incoming)));
   p.textContent=S.active?"🏍️ Order chal raha hai":(S.incoming?"🔔 Naya order!":"🏍️ Rider page");
@@ -23860,7 +23881,7 @@ async function toggleDuty(){
   S.busy=true;
   if(want){
     unlockAudio();
-    try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
+    try{if("Notification" in window&&Notification.permission==="granted"&&window.vgEnablePush)window.vgEnablePush("rider").catch(function(error){console.warn("Rider push subscription:",error)})}catch(e){}
     try{navigator.geolocation&&navigator.geolocation.getCurrentPosition(function(p){S.pos={lat:p.coords.latitude,lng:p.coords.longitude}},function(){},{enableHighAccuracy:true,timeout:15000})}catch(e){}
   }
   var r=await sb().rpc("rider_set_duty",{p_on:want});
@@ -24019,12 +24040,14 @@ function renderDash(){
   $("vgrDutyChip").style.display="";
   $("vgrBody").innerHTML=
   '<div id="vgrProfile"></div><div class="vgr-card vgr-dutycard off" id="vgrDutyCard"><div class="vgr-duty"><div class="vgr-dutyico" id="vgrDutyIco">😴</div><div style="flex:1;min-width:0"><h3 style="margin:0">Duty Status</h3><div class="vgr-muted" id="vgrDutyTxt"></div></div><button class="vgr-switch" id="vgrSwitch" type="button" aria-label="Toggle duty"></button></div></div>'+
+  '<div class="vgr-card"><button class="vgr-btn sec" id="vgrEnablePush" type="button">🔔 Enable background order alerts</button><div class="vgr-muted" id="vgrPushMessage" role="status" aria-live="polite" style="margin-top:8px">Allow notifications once to get new-order alerts when Vedant Delivery is closed.</div></div>'+
   '<div id="vgrWait"></div><div class="vgr-grid2" style="margin-top:12px"><div class="vgr-stat"><b id="vgrStToday">₹0</b><span>Aaj ki kamai</span></div><div class="vgr-stat alt"><b id="vgrStTotal">₹0</b><span>Total earning</span></div></div>'+
   '<div class="vgr-grid2" style="margin-top:10px"><div class="vgr-stat alt"><b id="vgrStTc">0</b><span>Aaj delivered</span></div><div class="vgr-stat"><b id="vgrStAc">0</b><span>Total delivered</span></div></div>'+
   '<div class="vgr-grid2" style="margin-top:10px"><div class="vgr-stat alt"><b id="vgrTipToday">₹0</b><span>🎁 Today’s tips</span></div><div class="vgr-stat"><b id="vgrTipTotal">₹0</b><span>🎁 Total tips</span></div></div>'+
   '<div id="vgrExtra"></div>'+
   '<div class="vgr-card"><h3>✅ Delivered Orders</h3><div id="vgrHist"></div></div>';
   $("vgrSwitch").onclick=toggleDuty;
+  $("vgrEnablePush").onclick=function(){window.vgEnablePush("rider").catch(function(error){var el=$("vgrPushMessage");if(el)el.textContent="❌ "+error.message})};
   renderDashBody();
 }
 function renderDashBody(){
@@ -27060,3 +27083,199 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <!-- ===== /VG STAFF ACCESS ===== -->
+<script id="vg-web-push-client">
+(function(){
+  "use strict";
+  var pushFunctionUrl=SUPABASE_URL+"/functions/v1/push-dispatch";
+  var pushMessageIds={customer:"vgCustomerPushMessage",rider:"vgrPushMessage",admin:"vgAdminPushMessage"};
+  var announcementsReady=false;
+  var pushPublicKeyPromise=fetch(pushFunctionUrl+"/public-key",{headers:{apikey:SUPABASE_PUBLISHABLE_KEY}})
+    .then(function(response){return response.json().then(function(data){if(!response.ok)throw new Error(data.error||"Push service is not configured.");return data.publicKey})})
+    .catch(function(error){console.warn("Push public key is not available:",error.message);return null});
+
+  function setPushMessage(role,message){
+    var el=document.getElementById(pushMessageIds[role]||"");
+    if(el)el.textContent=message;
+  }
+  function applicationServerKey(value){
+    var base64=(value+"=".repeat((4-value.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/");
+    var raw=atob(base64),bytes=new Uint8Array(raw.length);
+    for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    return bytes;
+  }
+  window.vgEnablePush=async function(role){
+    if(["customer","rider","admin"].indexOf(role)<0)throw new Error("Unknown notification role.");
+    setPushMessage(role,"Preparing notifications…");
+    if(!window.isSecureContext||!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+      throw new Error("Push notifications need HTTPS and a supported browser. On iPhone/iPad, install the site to Home Screen first.");
+    }
+    var auth=await supabaseClient.auth.getUser();
+    if(auth.error)throw new Error(auth.error.message);
+    var user=auth.data&&auth.data.user;
+    if(!user)throw new Error("Please sign in first.");
+    if(role==="admin"&&String(user.id)!==String(ADMIN_OWNER_UID))throw new Error("Only the store owner can enable Admin alerts.");
+    if(role==="rider"){
+      var rider=await supabaseClient.from("riders").select("user_id").eq("user_id",user.id).maybeSingle();
+      if(rider.error)throw new Error(rider.error.message);
+      if(!rider.data)throw new Error("Create or sign in to a Rider account first.");
+    }
+
+    var permission=Notification.permission;
+    if(permission==="default")permission=await Notification.requestPermission();
+    if(permission!=="granted")throw new Error("Notification permission was not granted. Change it in the browser/site settings to enable alerts.");
+    var publicKey=await pushPublicKeyPromise;
+    if(!publicKey)throw new Error("Push is not configured on the server yet. Ask the administrator to finish the Supabase setup.");
+    var registration=await navigator.serviceWorker.ready;
+    var subscription=await registration.pushManager.getSubscription();
+    if(!subscription){
+      subscription=await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:applicationServerKey(publicKey)
+      });
+    }
+    var json=subscription.toJSON();
+    if(!json.endpoint||!json.keys||!json.keys.p256dh||!json.keys.auth)throw new Error("The browser returned an incomplete push subscription.");
+    var saved=await supabaseClient.from("vg_push_subscriptions").upsert({
+      user_id:user.id,
+      role:role,
+      endpoint:json.endpoint,
+      p256dh:json.keys.p256dh,
+      auth_key:json.keys.auth,
+      updated_at:new Date().toISOString()
+    },{onConflict:"endpoint,user_id,role"});
+    if(saved.error)throw new Error("Could not save this device's notification subscription: "+saved.error.message);
+    try{localStorage.setItem("vgPushEnabled:"+role,"1");localStorage.setItem("vgPushUser:"+role,user.id)}catch(storageError){console.warn("Could not cache push status:",storageError)}
+    setPushMessage(role,"✅ Notifications enabled on this device.");
+    return true;
+  };
+
+  window.vgSendAdminBroadcast=async function(){
+    var button=document.getElementById("vgPushSendButton");
+    var title=String(document.getElementById("vgPushTitle")&&document.getElementById("vgPushTitle").value||"").trim();
+    var body=String(document.getElementById("vgPushBody")&&document.getElementById("vgPushBody").value||"").trim();
+    var fileInput=document.getElementById("vgPushImage"),file=fileInput&&fileInput.files&&fileInput.files[0];
+    if(!title||title.length>80||!body||body.length>240){setPushMessage("admin","❌ Enter a title (up to 80 characters) and message (up to 240 characters).");return}
+    if(file&&file.size>4*1024*1024){setPushMessage("admin","❌ The image must be 4 MB or smaller.");return}
+    var extensionByType={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"};
+    if(file&&!extensionByType[file.type]){setPushMessage("admin","❌ Use a JPG, PNG, WEBP or GIF image.");return}
+    if(button){button.disabled=true;button.textContent="⏳ Sending…"}
+    setPushMessage("admin","Preparing your notification…");
+    try{
+      var sessionResult=await supabaseClient.auth.getSession();
+      if(sessionResult.error)throw sessionResult.error;
+      var session=sessionResult.data&&sessionResult.data.session;
+      if(!session||String(session.user.id)!==String(ADMIN_OWNER_UID))throw new Error("Sign in with the owner Admin account first.");
+      var imageUrl="";
+      if(file){
+        var path="campaigns/"+Date.now()+"-"+crypto.randomUUID()+"."+extensionByType[file.type];
+        var uploaded=await supabaseClient.storage.from("push-notification-images").upload(path,file,{
+          cacheControl:"3600",
+          contentType:file.type,
+          upsert:false
+        });
+        if(uploaded.error)throw new Error("Image upload failed: "+uploaded.error.message);
+        imageUrl=supabaseClient.storage.from("push-notification-images").getPublicUrl(path).data.publicUrl;
+      }
+      var response=await fetch(pushFunctionUrl,{
+        method:"POST",
+        headers:{
+          apikey:SUPABASE_PUBLISHABLE_KEY,
+          authorization:"Bearer "+session.access_token,
+          "content-type":"application/json"
+        },
+        body:JSON.stringify({action:"broadcast",title:title,body:body,image:imageUrl,url:"/"})
+      });
+      var result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Notification could not be sent.");
+      setPushMessage("admin","✅ Website notice is live; push sent to "+result.sent+" of "+result.total+" subscribed devices. Failed: "+result.failed+".");
+      document.getElementById("vgPushTitle").value="";
+      document.getElementById("vgPushBody").value="";
+      if(fileInput)fileInput.value="";
+      await window.vgLoadPushAnnouncement();
+    }catch(error){
+      console.error("Customer push broadcast failed:",error);
+      setPushMessage("admin","❌ "+String(error.message||error));
+    }finally{
+      if(button){button.disabled=false;button.textContent="📣 Send to Customers"}
+    }
+  };
+
+  window.vgLoadPushAnnouncement=async function(){
+    var page=document.getElementById("page-home");
+    if(!page)return;
+    var existing=document.getElementById("vgPushAnnouncement");
+    var result=await supabaseClient.from("vg_push_announcements")
+      .select("id,title,body,image_url")
+      .eq("is_active",true)
+      .order("created_at",{ascending:false})
+      .limit(1)
+      .maybeSingle();
+    if(result.error){console.warn("Website notice could not be loaded:",result.error.message);return}
+    announcementsReady=true;
+    if(!result.data){if(existing)existing.remove();return}
+    if(existing&&existing.getAttribute("data-notice-id")===result.data.id)return;
+    if(existing)existing.remove();
+    try{if(localStorage.getItem("vgPushNoticeDismissed")===result.data.id)return}catch(storageError){console.warn("Could not read notice dismissal:",storageError)}
+    var notice=document.createElement("section");
+    notice.id="vgPushAnnouncement";
+    notice.setAttribute("data-notice-id",result.data.id);
+    notice.setAttribute("role","status");
+    notice.style.cssText="display:flex;align-items:center;gap:12px;position:relative;margin:10px auto 16px;padding:12px 42px 12px 14px;max-width:1180px;border:1px solid #b8dfbd;border-radius:16px;background:linear-gradient(120deg,#effff1,#fff9e8);box-shadow:0 7px 20px rgba(20,85,30,.12);color:#163d1c;font-family:system-ui,sans-serif";
+    if(result.data.image_url){
+      var image=document.createElement("img");
+      image.src=result.data.image_url;
+      image.alt="";
+      image.loading="lazy";
+      image.style.cssText="width:64px;height:64px;flex:0 0 64px;object-fit:cover;border-radius:12px";
+      notice.appendChild(image);
+    }
+    var copy=document.createElement("div");
+    copy.style.cssText="min-width:0;display:grid;gap:3px";
+    var heading=document.createElement("strong");
+    heading.textContent=result.data.title;
+    heading.style.cssText="font-size:15px;font-weight:900";
+    var description=document.createElement("span");
+    description.textContent=result.data.body;
+    description.style.cssText="font-size:13px;line-height:1.4;overflow-wrap:anywhere";
+    copy.appendChild(heading);
+    copy.appendChild(description);
+    notice.appendChild(copy);
+    var close=document.createElement("button");
+    close.type="button";
+    close.textContent="×";
+    close.setAttribute("aria-label","Dismiss notice");
+    close.style.cssText="position:absolute;right:8px;top:7px;width:30px;height:30px;border:0;border-radius:50%;background:#dff3e1;color:#164b1e;font-size:22px;font-weight:800;cursor:pointer";
+    close.onclick=function(){
+      try{localStorage.setItem("vgPushNoticeDismissed",result.data.id)}catch(storageError){console.warn("Could not save notice dismissal:",storageError)}
+      notice.remove();
+    };
+    notice.appendChild(close);
+    page.insertBefore(notice,page.firstChild);
+  };
+
+  window.vgHidePushAnnouncement=async function(){
+    setPushMessage("admin","Hiding current website notice…");
+    try{
+      var sessionResult=await supabaseClient.auth.getSession();
+      if(sessionResult.error)throw sessionResult.error;
+      var session=sessionResult.data&&sessionResult.data.session;
+      if(!session||String(session.user.id)!==String(ADMIN_OWNER_UID))throw new Error("Sign in with the owner Admin account first.");
+      var result=await supabaseClient.from("vg_push_announcements").update({is_active:false}).eq("is_active",true);
+      if(result.error)throw result.error;
+      try{localStorage.removeItem("vgPushNoticeDismissed")}catch(storageError){console.warn("Could not clear dismissed notice id:",storageError)}
+      await window.vgLoadPushAnnouncement();
+      setPushMessage("admin","✅ Current website notice hidden.");
+    }catch(error){
+      console.error("Could not hide website notice:",error);
+      setPushMessage("admin","❌ "+String(error.message||error));
+    }
+  };
+
+  function startAnnouncementRefresh(){
+    window.vgLoadPushAnnouncement();
+    window.setInterval(function(){if(announcementsReady&&!document.hidden)window.vgLoadPushAnnouncement()},60000);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startAnnouncementRefresh);
+  else startAnnouncementRefresh();
+})();
+</script>
