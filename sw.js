@@ -1,8 +1,8 @@
 'use strict';
 
 /* Vedant Grocery Shop - service worker
-   Jab bhi index.html ya supabase.js badlo, sirf neeche VERSION badal do (v15 -> v16 ...). */
-const VERSION = 'v15';
+   Bump VERSION whenever the app shell or notification handlers change. */
+const VERSION = 'v16';
 const PREFIX = 'vedant-grocery-pwa-';
 const CACHE = PREFIX + VERSION;
 
@@ -16,8 +16,8 @@ const PRECACHE = [
 ];
 
 const API_RE = /\/(rest\/v1|auth|functions|storage\/v1|realtime)\//;
-const SCRIPT_WAIT_MS = 3500;   /* script/CSS: network ko itna time, phir cache */
-const MAX_ENTRIES = 200;       /* cache kabhi bahut bada na ho */
+const SCRIPT_WAIT_MS = 3500;
+const MAX_ENTRIES = 200;
 
 const OFFLINE_HTML =
   '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -57,6 +57,26 @@ async function trim(cache) {
 
 async function matchAny(cache, request) {
   return (await cache.match(request)) || (await cache.match(request, { ignoreSearch: true }));
+}
+
+function sameOriginUrl(value) {
+  try {
+    const url = new URL(String(value || ROOT.href), ROOT);
+    return url.origin === ROOT.origin ? url.href : ROOT.href;
+  } catch (e) {
+    console.warn('Invalid notification destination:', e);
+    return ROOT.href;
+  }
+}
+
+function sameOriginAsset(value, fallback) {
+  try {
+    const url = new URL(String(value || fallback), ROOT);
+    return url.origin === ROOT.origin ? url.href : new URL(fallback, ROOT).href;
+  } catch (e) {
+    console.warn('Invalid notification icon:', e);
+    return new URL(fallback, ROOT).href;
+  }
 }
 
 /* ---------- install / activate ---------- */
@@ -200,4 +220,48 @@ self.addEventListener('fetch', event => {
   } else if (dest === 'image' || dest === 'font' || dest === 'manifest') {
     event.respondWith(handleStaleWhileRevalidate(event));
   }
+});
+
+/* ---------- background push notifications ---------- */
+self.addEventListener('push', event => {
+  let payload = {};
+  if (event.data) {
+    const raw = event.data.text();
+    try { payload = JSON.parse(raw); }
+    catch (e) { payload = { body: raw }; }
+  }
+
+  const title = String(payload.title || 'Vedant Grocery');
+  const iconFallback = 'icons/delivery-app-icon-192.png';
+  const options = {
+    body: String(payload.body || 'You have an update.'),
+    icon: sameOriginAsset(payload.icon, iconFallback),
+    badge: sameOriginAsset(payload.badge, iconFallback),
+    image: payload.image || undefined,
+    tag: String(payload.tag || 'vedant-update'),
+    renotify: Boolean(payload.renotify),
+    silent: false,
+    vibrate: [250, 120, 250],
+    data: { url: sameOriginUrl(payload.url) }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const destination = sameOriginUrl(event.notification.data && event.notification.data.url);
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin !== ROOT.origin) continue;
+      try {
+        const navigated = await client.navigate(destination);
+        return await (navigated || client).focus();
+      } catch (e) {
+        console.warn('Could not focus an existing app window:', e);
+      }
+    }
+    return self.clients.openWindow(destination);
+  })());
 });
