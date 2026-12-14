@@ -136,29 +136,13 @@
     }
 
     var name=r==='admin'?'Vedant Admin':'Vedant Delivery';
-    var short=r==='admin'?'Admin':'Delivery';
     var color=r==='admin'?'#3b1d8f':'#0f7a3a';
-    var roleIcon=r==='admin'?'admin-app-icon':'delivery-app-icon';
-    var base=new URL('./',location.href);
-    var start=new URL('./?app='+r,location.href);
-    var manifest={
-      id:new URL('app-id/'+(r==='admin'?'admin':'delivery'),base).href,
-      name:name,
-      short_name:short,
-      start_url:start.href,
-      scope:base.href,
-      display:'standalone',
-      orientation:'portrait',
-      background_color:color,
-      theme_color:color,
-      icons:[
-        {src:new URL('icons/'+roleIcon+'-192.png',base).href,sizes:'192x192',type:'image/png',purpose:'any'},
-        {src:new URL('icons/'+roleIcon+'-512.png',base).href,sizes:'512x512',type:'image/png',purpose:'any'}
-      ]
-    };
+    var touchIcon=r==='admin'?'admin-app-icon-192.png':'delivery-app-icon-192.png';
     if(!link){link=document.createElement('link');link.rel='manifest';document.head.appendChild(link)}
     link.type='application/manifest+json';
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));
+    link.href=new URL('./manifest-'+r+'.webmanifest',location.href).href;
+    var appleIcon=document.querySelector('link[rel="apple-touch-icon"]');
+    if(appleIcon)appleIcon.href=new URL('./icons/'+touchIcon,location.href).href;
     document.title=name;
     [['apple-mobile-web-app-title',name],['theme-color',color]].forEach(function(p){
       var meta=document.querySelector('meta[name="'+p[0]+'"]');
@@ -609,7 +593,9 @@ textarea{
 #adminContent.admin-full-width-panel > #adminProductsSection,
 #adminContent.admin-full-width-panel > #adminCategoryDisplaySection,
 #adminContent.admin-full-width-panel > #adminProductListSection,
-#adminContent.admin-full-width-panel > #adminOrdersSection{
+#adminContent.admin-full-width-panel > #adminOrdersSection,
+#adminContent.admin-full-width-panel > #vgRiderAccessSection,
+#adminContent.admin-full-width-panel > #vgAdminLoginSection{
     grid-column:1 / -1;
 }
 
@@ -7384,7 +7370,9 @@ async function toggleAdminPanel(sectionId,buttonId,openLabel,closeLabel){
     "adminProductListSection",
     "adminOrdersSection",
     "adminCustomerCareSection",
-    "adminSoundEmailSection"
+    "adminSoundEmailSection",
+    "vgRiderAccessSection",
+    "vgAdminLoginSection"
   ];
   const opening=section.hidden;
   button.dataset.stvnOpenLabel=openLabel;
@@ -21963,7 +21951,7 @@ function headerAdmin(){
   }
   if(cart.nextElementSibling!==b)cart.insertAdjacentElement('afterend',b);
 }
-/* ---- admin toolbar order: ETA | Riders | Shop Status(small) | OTP ---- */
+/* ---- admin toolbar order: Rider controls | Shop Status | OTP ---- */
 function toolbar(){
   var eta=$('stvnDeliveryQuickToggle'),rd=$('vgrAdminBtn'),sh=$('admin-shop-status-toolbar-toggle'),otp=$('vgOtpAdminBtn');
   if(eta&&rd&&rd.previousElementSibling!==eta)eta.insertAdjacentElement('afterend',rd);
@@ -22174,7 +22162,7 @@ html body #adminContent .admin-toolbar>#admin-shop-status-toolbar-toggle{font-si
 html body #adminContent .admin-toolbar>select,html body #adminContent .admin-toolbar>.admin-logout{grid-column:1/-1;order:200}
 /* fixed order (DOM moves by other scripts can no longer change what you see) */
 #admin-view-dashboard{order:-50}#admin-view-product-management{order:1}#admin-view-category-display{order:2}#admin-view-product-list{order:3}#admin-view-orders{order:4}#admin-view-customer-care{order:5}
-#vgrAdminBtn{order:6}#admin-sound-email-toggle{order:7}#admin-shop-status-toolbar-toggle{order:8}#vgOtpAdminBtn{order:9}#admin-view-withdrawal-status{order:10}#admin-coupon-toolbar-toggle{order:11}#stvnOfferQuickToggle{order:12}#stvnDeliveryQuickToggle{order:13}#admin-festival-toolbar-toggle{order:14}#admin-header-color-toggle{order:15}
+#vgrAdminBtn{order:6}#vgRiderAccessBtn{order:7}#vgAdminLoginBtn{order:8}#admin-sound-email-toggle{order:9}#admin-shop-status-toolbar-toggle{order:10}#vgOtpAdminBtn{order:11}#admin-view-withdrawal-status{order:12}#admin-coupon-toolbar-toggle{order:13}#stvnOfferQuickToggle{order:14}#stvnDeliveryQuickToggle{order:15}#admin-festival-toolbar-toggle{order:16}#admin-header-color-toggle{order:17}
 }
 /* ===== account page: VIP polish ===== */
 html body #page-account .vga-hero{border-radius:0 0 34px 34px;box-shadow:0 18px 40px #0007,0 2px 0 #f5c542 inset;padding-bottom:26px}
@@ -26719,21 +26707,21 @@ html:not(.vg-rider-ok) #vgMenuRider,html:not(.vg-rider-ok) .vga-rider{display:no
 #vgPinOv .shake{animation:vgShake .35s}
 @media(max-height:700px){#vgPinOv.rider,#vgPinOv.admin{align-items:flex-start}#vgPinOv .staff-page-brand{top:calc(12px + env(safe-area-inset-top,0px))}#vgPinOv.rider .box,#vgPinOv.admin .box{margin-top:calc(82px + env(safe-area-inset-top,0px));margin-bottom:14px}}
 @keyframes vgShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-#vgStaffBox{margin:10px 0 14px;padding:12px;border-radius:16px;border:1.5px solid #d9cdf7;background:#faf7ff;color:#1b1230}
-#vgStaffBox h4{margin:0 0 4px;font-size:16px}
-#vgStaffBox small{display:block;color:#5d5878;font-size:12px;line-height:1.4}
-#vgStaffBox input{width:100%;margin-top:8px;padding:12px;border:1.5px solid #d1d5db;border-radius:12px;font:inherit;font-size:15px;color:#111;background:#fff;box-sizing:border-box}
-#vgStaffBox .b{border:0;border-radius:12px;padding:12px 14px;min-height:44px;font-weight:800;font-size:14px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#16a34a,#15803d)}
-#vgStaffBox .b.s{background:#fff;color:#3b1d8f;border:1.5px solid #cdbff2}
-#vgStaffBox .b.r{background:linear-gradient(135deg,#ef4444,#b91c1c)}
-#vgStaffBox .b.p{background:linear-gradient(135deg,#6f42c1,#3b1d8f)}
-#vgStaffBox .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-#vgStaffBox .st{padding:10px;margin-top:8px;border:1px solid #e3d9fb;border-radius:12px;background:#fff;word-break:break-word}
-#vgStaffBox .st b{font-size:14px}
-#vgStaffBox .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#dcfce7;color:#166534;margin-left:6px}
-#vgStaffBox .tag.off{background:#fee2e2;color:#991b1b}
-#vgStaffBox hr{border:0;border-top:1px dashed #cdbff2;margin:12px 0}
-#vgStaffBox .lk{font-size:12px;background:#fff;border:1px dashed #cdbff2;border-radius:10px;padding:8px;word-break:break-all;margin-top:6px}
+.vgStaffPanel{margin:10px 0 14px;padding:12px;border-radius:16px;border:1.5px solid #d9cdf7;background:#faf7ff;color:#1b1230}
+.vgStaffPanel h3{margin:0 0 4px;font-size:16px}
+.vgStaffPanel small{display:block;color:#5d5878;font-size:12px;line-height:1.4}
+.vgStaffPanel input{width:100%;margin-top:8px;padding:12px;border:1.5px solid #d1d5db;border-radius:12px;font:inherit;font-size:15px;color:#111;background:#fff;box-sizing:border-box}
+.vgStaffPanel .b{border:0;border-radius:12px;padding:12px 14px;min-height:44px;font-weight:800;font-size:14px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#16a34a,#15803d)}
+.vgStaffPanel .b.s{background:#fff;color:#3b1d8f;border:1.5px solid #cdbff2}
+.vgStaffPanel .b.r{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+.vgStaffPanel .b.p{background:linear-gradient(135deg,#6f42c1,#3b1d8f)}
+.vgStaffPanel .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.vgStaffPanel .st{padding:10px;margin-top:8px;border:1px solid #e3d9fb;border-radius:12px;background:#fff;word-break:break-word}
+.vgStaffPanel .st b{font-size:14px}
+.vgStaffPanel .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#dcfce7;color:#166534;margin-left:6px}
+.vgStaffPanel .tag.off{background:#fee2e2;color:#991b1b}
+.vgStaffPanel hr{border:0;border-top:1px dashed #cdbff2;margin:12px 0}
+.vgStaffPanel .lk{font-size:12px;background:#fff;border:1px dashed #cdbff2;border-radius:10px;padding:8px;word-break:break-all;margin-top:6px}
 </style>
 <script id="vg-staff-js">
 (function(){
@@ -26920,27 +26908,75 @@ async function refreshAllowed(){
     root.classList.toggle('vg-rider-ok',!!(st&&st.access));
   }catch(e){}
 }
-/* ---------- admin panel box (inside Riders section) ---------- */
+/* ---------- separate owner controls for rider access and admin login ---------- */
 var staffRows=[];
 function link(h){return location.origin+location.pathname+'#'+h}
 function buildBox(){
-  var sec=$('vgrAdminSection');if(!sec||$('vgStaffBox'))return;
-  var b=document.createElement('div');b.id='vgStaffBox';
-  b.innerHTML='<h4>🔑 Delivery Partner Access (Mobile number + PIN)</h4><small>Create the delivery partner mobile number and 4-digit PIN here. They log in from the <b>#rider</b> link with number + PIN, no Gmail needed. Add as many as you like.</small>'+
-  '<input id="vgStName" placeholder="Rider name" maxlength="60"><input id="vgStPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Rider mobile number (10 digit)"><input id="vgStPin" inputmode="numeric" maxlength="4" placeholder="PIN (4 digit)">'+
-  '<div class="row"><button type="button" class="b" data-vgs="add">➕ Give rider access</button></div><div id="vgStMsg" class="admin-small" style="margin-top:6px"></div><div id="vgStList"></div><hr>'+
-  '<h4>🛡️ Admin Login (Number + PIN)</h4><small>Admin page opens from the <b>#admin</b> link. Set your mobile number and a <b>4-digit</b> PIN here. Owner Gmail login never asks for a PIN.</small><input id="vgAdPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Your (Owner) mobile number"><input id="vgAdPin" inputmode="numeric" maxlength="4" placeholder="Admin PIN (4 digit)"><div class="row"><button type="button" class="b p" data-vgs="admpin">🔐 Set admin number + PIN</button></div><hr>'+
-  '<small>Links (copy and share):</small><div class="lk">Admin: '+esc(link('admin'))+'</div><div class="lk">Rider: '+esc(link('rider'))+'</div><div class="row"><button type="button" class="b s" data-vgs="cpa">📋 Admin link</button><button type="button" class="b s" data-vgs="cpr">📋 Rider link</button></div>';
-  var h=sec.querySelector('h3');if(h)h.insertAdjacentElement('afterend',b);else sec.insertBefore(b,sec.firstChild);
-  b.addEventListener('click',onBox);loadStaff();
+  var riders=$('vgrAdminSection'),content=$('adminContent'),toolbar=content&&content.querySelector('.admin-toolbar');
+  if(!riders||!toolbar)return;
+  var riderBtn=$('vgRiderAccessBtn');
+  if(!riderBtn){
+    riderBtn=document.createElement('button');riderBtn.type='button';riderBtn.id='vgRiderAccessBtn';riderBtn.className='admin-btn';
+    riderBtn.setAttribute('aria-controls','vgRiderAccessSection');riderBtn.setAttribute('aria-expanded','false');riderBtn.textContent='🛵 Rider Access';
+    riderBtn.dataset.stvnOpenLabel='🛵 Rider Access';
+    var ridersBtn=$('vgrAdminBtn');
+    if(ridersBtn&&ridersBtn.parentElement===toolbar)ridersBtn.insertAdjacentElement('afterend',riderBtn);else toolbar.appendChild(riderBtn);
+    riderBtn.addEventListener('click',function(){toggleStaffPanel('rider')});
+  }
+  var adminBtn=$('vgAdminLoginBtn');
+  if(!adminBtn){
+    adminBtn=document.createElement('button');adminBtn.type='button';adminBtn.id='vgAdminLoginBtn';adminBtn.className='admin-btn';
+    adminBtn.setAttribute('aria-controls','vgAdminLoginSection');adminBtn.setAttribute('aria-expanded','false');adminBtn.textContent='🛡️ Admin Login';
+    adminBtn.dataset.stvnOpenLabel='🛡️ Admin Login';
+    riderBtn.insertAdjacentElement('afterend',adminBtn);
+    adminBtn.addEventListener('click',function(){toggleStaffPanel('admin')});
+  }
+  var riderPanel=$('vgRiderAccessSection');
+  if(!riderPanel){
+    riderPanel=document.createElement('section');riderPanel.id='vgRiderAccessSection';riderPanel.className='vgStaffPanel';riderPanel.hidden=true;
+    riderPanel.innerHTML='<h3>🛵 Rider Access</h3><small>Create and manage delivery partner mobile number + PIN access. Riders use the <b>#rider</b> link to sign in.</small>'+
+      '<input id="vgStName" placeholder="Rider name" maxlength="60"><input id="vgStPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Rider mobile number (10 digit)"><input id="vgStPin" inputmode="numeric" maxlength="4" placeholder="PIN (4 digit)">'+
+      '<div class="row"><button type="button" class="b" data-vgs="add">➕ Give rider access</button></div><div id="vgStMsg" class="admin-small" style="margin-top:6px"></div><div id="vgStList"></div>';
+    toolbar.insertAdjacentElement('afterend',riderPanel);riderPanel.addEventListener('click',onBox);
+  }
+  var adminPanel=$('vgAdminLoginSection');
+  if(!adminPanel){
+    adminPanel=document.createElement('section');adminPanel.id='vgAdminLoginSection';adminPanel.className='vgStaffPanel';adminPanel.hidden=true;
+    adminPanel.innerHTML='<h3>🛡️ Admin Login</h3><small>Set the Admin mobile number and 4-digit PIN for direct <b>#admin</b> link access. Owner Gmail login still opens Admin without a PIN.</small>'+
+      '<input id="vgAdPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Your (Owner) mobile number"><input id="vgAdPin" inputmode="numeric" maxlength="4" placeholder="Admin PIN (4 digit)">'+
+      '<div class="row"><button type="button" class="b p" data-vgs="admpin">🔐 Save Admin Login</button></div><div id="vgAdMsg" class="admin-small" style="margin-top:6px"></div><hr>'+
+      '<small>Shareable links</small><div class="lk">Admin: '+esc(link('admin'))+'</div><div class="lk">Rider: '+esc(link('rider'))+'</div>'+
+      '<div class="row"><button type="button" class="b s" data-vgs="cpa">📋 Copy Admin link</button><button type="button" class="b s" data-vgs="cpr">📋 Copy Rider link</button></div>';
+    riderPanel.insertAdjacentElement('afterend',adminPanel);adminPanel.addEventListener('click',onBox);
+  }
 }
-function setMsg(t,ok){var m=$('vgStMsg');if(m){m.textContent=t||'';m.style.color=ok?'#166534':'#b91c1c'}}
+function toggleStaffPanel(role){
+  var pairs=[
+    {key:'rider',section:$('vgRiderAccessSection'),button:$('vgRiderAccessBtn'),open:'🛵 Rider Access',close:'✕ Close Rider Access'},
+    {key:'admin',section:$('vgAdminLoginSection'),button:$('vgAdminLoginBtn'),open:'🛡️ Admin Login',close:'✕ Close Admin Login'}
+  ];
+  var current=pairs.filter(function(x){return x.key===role})[0];if(!current||!current.section||!current.button)return;
+  var opening=current.section.hidden;
+  pairs.forEach(function(x){
+    if(x===current||!x.section||!x.button)return;
+    x.section.hidden=true;x.button.setAttribute('aria-expanded','false');x.button.textContent=x.open;
+  });
+  if(typeof window.toggleAdminPanel==='function'){
+    window.toggleAdminPanel(current.section.id,current.button.id,current.open,current.close);
+  }else{
+    current.section.hidden=!opening;current.button.setAttribute('aria-expanded',String(opening));current.button.textContent=opening?current.close:current.open;
+    if(opening)current.section.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  if(opening&&role==='rider')loadStaff();
+}
+function setMsg(t,ok,target){var m=$(target||'vgStMsg');if(m){m.textContent=t||'';m.style.color=ok?'#166534':'#b91c1c'}}
 function errText(r){var d=r.data||{},e=r.error?r.error.message:d.error;var map={bad_phone:'Enter a valid 10-digit mobile number.',bad_pin:'Invalid PIN format.',phone_in_use:'This number is already used by another entry.',not_owner:'Only the owner can do this.'};return '❌ '+(map[e]||e||'Could not save')}
+function staffPermissionError(error){return error&&(error.code==='42501'||/permission denied|row-level security/i.test(error.message||''))}
 async function loadStaff(){
   var c=sb();if(!c)return;
   var r=await c.from('vg_staff_access').select('*').eq('role','rider').order('created_at',{ascending:false});
   var l=$('vgStList');if(!l)return;
-  if(r.error){l.innerHTML='<div class="admin-small" style="color:#b91c1c;margin-top:8px">'+(missing(r.error)?'⚠️ staff_access.sql aur staff_phone_login.sql Supabase mein run karein.':esc(r.error.message))+'</div>';return}
+  if(r.error){var e=staffPermissionError(r.error)?'⚠️ Permission denied. Supabase SQL Editor mein staff_access_permissions.sql run karein.':missing(r.error)?'⚠️ staff_access.sql aur staff_phone_login.sql Supabase mein run karein.':r.error.message;l.innerHTML='<div class="admin-small" style="color:#b91c1c;margin-top:8px">'+esc(e)+'</div>';return}
   staffRows=r.data||[];
   l.innerHTML=staffRows.map(function(x){
     return '<div class="st" data-id="'+esc(x.id)+'"><b>'+esc(x.name||'Rider')+'</b><span class="tag'+(x.active?'':' off')+'">'+(x.active?'✅ Active':'⛔ Band')+'</span><br><small>'+(x.phone?'📱 '+esc(x.phone):'📧 '+esc(x.email))+' · '+(x.pin_hash?'🔑 PIN set':'⚠️ PIN baaki')+(x.locked_until&&new Date(x.locked_until)>new Date()?' · 🔒 Locked':'')+'</small>'+
@@ -26949,39 +26985,41 @@ async function loadStaff(){
 }
 async function onBox(e){
   var t=e.target.closest('[data-vgs]');if(!t)return;var a=t.getAttribute('data-vgs'),id=t.getAttribute('data-id'),c=sb();if(!c)return;
+  var msgTarget=(a==='admpin'||a==='cpa'||a==='cpr')?'vgAdMsg':'vgStMsg';
+  var report=function(message,ok){setMsg(message,ok,msgTarget)};
   var row=staffRows.filter(function(x){return x.id===id})[0];
   if(a==='add'){
     var n=$('vgStName').value.trim(),m=$('vgStPhone').value.replace(/\D/g,''),p=$('vgStPin').value.trim();
-    if(!n)return setMsg('Enter the rider name.');
-    if(!/^[6-9][0-9]{9}$/.test(m))return setMsg('Enter a valid 10-digit mobile number.');
-    if(!/^\d{4}$/.test(p))return setMsg('PIN must be exactly 4 digits.');
+    if(!n)return report('Enter the rider name.');
+    if(!/^[6-9][0-9]{9}$/.test(m))return report('Enter a valid 10-digit mobile number.');
+    if(!/^\d{4}$/.test(p))return report('PIN must be exactly 4 digits.');
     var r=await c.rpc('vg_staff_owner_save_phone',{p_role:'rider',p_phone:m,p_name:n,p_pin:p});
-    if(r.error||!r.data||!r.data.ok)return setMsg(errText(r));
-    $('vgStName').value='';$('vgStPhone').value='';$('vgStPin').value='';setMsg('✅ '+m+' now has rider access.',true);loadStaff();
+    if(r.error||!r.data||!r.data.ok)return report(errText(r));
+    $('vgStName').value='';$('vgStPhone').value='';$('vgStPin').value='';report('✅ '+m+' now has rider access.',true);loadStaff();
   }else if(a==='pin'){var pr=$('vgPr'+id);if(pr)pr.hidden=!pr.hidden}
   else if(a==='pinsave'&&row){
     var pv=$('vgPr'+id).querySelector('input').value.trim();
-    if(!/^\d{4}$/.test(pv))return setMsg('PIN must be exactly 4 digits.');
+    if(!/^\d{4}$/.test(pv))return report('PIN must be exactly 4 digits.');
     var r2=row.phone?await c.rpc('vg_staff_owner_save_phone',{p_role:'rider',p_phone:row.phone,p_name:row.name,p_pin:pv}):await c.rpc('vg_staff_owner_save',{p_role:'rider',p_email:row.email,p_name:row.name,p_pin:pv});
-    if(r2.error||!r2.data||!r2.data.ok)return setMsg(errText(r2));
-    setMsg('✅ PIN updated.',true);loadStaff();
+    if(r2.error||!r2.data||!r2.data.ok)return report(errText(r2));
+    report('✅ PIN updated.',true);loadStaff();
   }else if(a==='tg'&&row){
     var r3=await c.from('vg_staff_access').update({active:!row.active,failed_attempts:0,locked_until:null}).eq('id',id);
-    if(r3.error)return setMsg('❌ '+r3.error.message);loadStaff();
+    if(r3.error)return report(staffPermissionError(r3.error)?'❌ Permission denied. Run staff_access_permissions.sql in Supabase SQL Editor.':'❌ '+r3.error.message);loadStaff();
   }else if(a==='del'&&row){
     if(!confirm((row.phone||row.email)+' - remove rider access?'))return;
     var r4=await c.from('vg_staff_access').delete().eq('id',id);
-    if(r4.error)return setMsg('❌ '+r4.error.message);loadStaff();
+    if(r4.error)return report(staffPermissionError(r4.error)?'❌ Permission denied. Run staff_access_permissions.sql in Supabase SQL Editor.':'❌ '+r4.error.message);loadStaff();
   }else if(a==='admpin'){
     var ap=$('vgAdPhone').value.replace(/\D/g,''),pp=$('vgAdPin').value.trim();
-    if(!/^[6-9][0-9]{9}$/.test(ap))return setMsg('Enter your valid 10-digit mobile number.');
-    if(!/^\d{4}$/.test(pp))return setMsg('Admin PIN must be exactly 4 digits.');
+    if(!/^[6-9][0-9]{9}$/.test(ap))return report('Enter your valid 10-digit mobile number.');
+    if(!/^\d{4}$/.test(pp))return report('Admin PIN must be exactly 4 digits.');
     var r5=await c.rpc('vg_staff_owner_save_phone',{p_role:'admin',p_phone:ap,p_name:'Owner',p_pin:wp('admin',pp)});
-    if(r5.error||!r5.data||!r5.data.ok)return setMsg(errText(r5));
-    $('vgAdPhone').value='';$('vgAdPin').value='';setMsg('✅ Admin number + PIN saved.',true);
+    if(r5.error||!r5.data||!r5.data.ok)return report(errText(r5));
+    $('vgAdPhone').value='';$('vgAdPin').value='';report('✅ Admin number + PIN saved.',true);
   }else if(a==='cpa'||a==='cpr'){
     var u=link(a==='cpa'?'admin':'rider');
-    try{await navigator.clipboard.writeText(u);setMsg('📋 Link copied.',true)}catch(x){setMsg(u,true)}
+    try{await navigator.clipboard.writeText(u);report('📋 Link copied.',true)}catch(x){report(u,true)}
   }
 }
 /* ---------- link routing: site/#admin , site/#rider ---------- */
@@ -27021,3 +27059,4 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<!-- ===== /VG STAFF ACCESS ===== -->
