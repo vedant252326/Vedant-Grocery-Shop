@@ -3257,17 +3257,18 @@ Logout
 </section>
 
 <section id="vgPushAdminSection" class="section-card" aria-labelledby="vg-push-admin-heading" hidden style="margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);">
-  <div class="admin-section-heading-row"><h3 id="vg-push-admin-heading">📣 Customer Push Notice</h3></div>
-  <p class="admin-small">Send a title, message and optional image as a push notification to subscribed customers and show it as a website notice bar. New orders and order-status updates are sent automatically after push setup.</p>
+  <div class="admin-section-heading-row"><h3 id="vg-push-admin-heading">📣 Push Notifications</h3></div>
+  <p class="admin-small">Send a title, message and optional image to subscribed customers or riders. Customer messages also appear as a website notice bar; rider messages go to all subscribed riders, on or off duty. New order and status alerts are automatic.</p>
   <label for="vgPushTitle" class="admin-small">Notification title</label>
   <input id="vgPushTitle" type="text" maxlength="80" placeholder="e.g. Fresh stock arrived!" style="width:100%;margin:5px 0 10px">
   <label for="vgPushBody" class="admin-small">Message</label>
-  <textarea id="vgPushBody" rows="3" maxlength="240" placeholder="Write the message customers will receive…" style="width:100%;margin:5px 0 10px"></textarea>
+  <textarea id="vgPushBody" rows="3" maxlength="240" placeholder="Write the notification message…" style="width:100%;margin:5px 0 10px"></textarea>
   <label for="vgPushImage" class="admin-small">Image (optional, up to 4 MB)</label>
   <input id="vgPushImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="display:block;margin:6px 0 12px">
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button type="button" class="admin-btn" onclick="window.vgEnablePush('admin').catch(function(error){document.getElementById('vgAdminPushMessage').textContent='❌ '+error.message})">🔔 Enable Admin Alerts</button>
     <button id="vgPushSendButton" type="button" class="admin-section-save-button" onclick="window.vgSendAdminBroadcast()">📣 Send to Customers</button>
+    <button id="vgPushSendRiderButton" type="button" class="admin-btn" onclick="window.vgSendAdminBroadcast('rider')">🛵 Send to Riders</button>
     <button type="button" class="admin-btn" onclick="window.vgHidePushAnnouncement()">Hide Current Website Notice</button>
   </div>
   <p id="vgAdminPushMessage" class="admin-small" role="status" aria-live="polite"></p>
@@ -19920,16 +19921,15 @@ html body #page-track .stvn-order-tracking-panel .tracking-step{order:1;border-r
 
 /* ---------- Scooter + map markers ---------- */
 .vg-pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;font-size:18px;box-shadow:0 4px 12px rgba(0,0,0,.35);border:2px solid #0e9a24}
-.vg-scoot{position:relative;width:48px;height:48px}
-.vg-scoot-halo{position:absolute;inset:-6px;border-radius:50%;background:rgba(18,185,43,.28);animation:vgHalo 1.8s ease-out infinite}
+.vg-scoot{position:relative;width:88px;height:72px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.32))}
+.vg-scoot-halo{position:absolute;inset:18px 8px 4px;border-radius:28px;background:rgba(18,185,43,.24);animation:vgHalo 1.8s ease-out infinite}
 @keyframes vgHalo{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}
-.vg-scoot-badge{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#19d238,#0a8a1d);border:3px solid #fff;box-shadow:0 6px 16px rgba(0,60,10,.55)}
-.vg-scoot-badge svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s ease}
-.vg-scoot-badge svg .dot{fill:#fff;stroke:none}
+.vg-scoot-brand{position:absolute;top:0;left:50%;z-index:2;transform:translateX(-50%);padding:3px 8px;border:1px solid #0e9a24;border-radius:99px;background:#fff;color:#08751d;font:900 9px/1 system-ui,sans-serif;letter-spacing:.7px;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.vg-scoot-badge{position:absolute;inset:10px 0 0;display:grid;place-items:center;border:0;border-radius:0;background:transparent;box-shadow:none}
+.vg-scoot-badge svg{width:84px;height:62px;transition:transform .35s ease}
 .vg-scoot.is-left .vg-scoot-badge svg{transform:scaleX(-1)}
-.vg-scoot.is-wait .vg-scoot-badge{background:linear-gradient(145deg,#f4b73a,#d9860b);animation:vgWait 1.4s ease-in-out infinite}
+.vg-scoot.is-wait .vg-scoot-brand{border-color:#d9860b;color:#9a5c00}
 .vg-scoot.is-wait .vg-scoot-halo{background:rgba(244,183,58,.3)}
-@keyframes vgWait{50%{transform:scale(.92)}}
 .leaflet-container{font-family:inherit}
 .stvn-map-emoji-marker{background:transparent!important;border:0!important}
 @media(prefers-reduced-motion:reduce){
@@ -20051,7 +20051,7 @@ const SHOP=[25.3698055556,83.1131388889];
 const rad=Math.PI/180,R=6371000;
 const ok=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a)>1e-4&&Math.abs(b)>1e-4&&Math.abs(a)<=90&&Math.abs(b)<=180;
 const sb=()=>window.supabaseClient||(typeof supabaseClient!=='undefined'?supabaseClient:null);
-const SCOOT='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h8"/><path d="M6 15l2.2-4H12"/><path d="M18.5 15L16 6h-2"/><path d="M14 6h3"/><circle class="dot" cx="19.9" cy="10" r=".8"/></svg>';
+const SCOOT='<svg viewBox="0 0 96 68" aria-hidden="true"><ellipse cx="49" cy="61" rx="36" ry="3" fill="#102015" opacity=".16"/><rect x="7" y="13" width="25" height="22" rx="3" fill="#0e8e2b" stroke="#fff" stroke-width="2"/><path d="M12 19h15v9H12z" fill="#fff" opacity=".96"/><text x="19.5" y="26" text-anchor="middle" fill="#08751d" font-size="7" font-weight="900" font-family="Arial,sans-serif">V</text><circle cx="32" cy="53" r="8" fill="#16221a" stroke="#fff" stroke-width="2"/><circle cx="32" cy="53" r="3" fill="#cbd5cc"/><circle cx="72" cy="53" r="8" fill="#16221a" stroke="#fff" stroke-width="2"/><circle cx="72" cy="53" r="3" fill="#cbd5cc"/><path d="M32 52h24l-7-13H35l-7 10M49 39l10 13h13M58 52l5-14h8" fill="none" stroke="#168b31" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 39h21l8 6H49z" fill="#f4bf32" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M39 28c3-4 9-5 13-2l7 12-15 5-8-7z" fill="#12852a" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M47 31l13 7 8-1" fill="none" stroke="#f0bd9b" stroke-width="3" stroke-linecap="round"/><path d="M53 39l10 8-1 5M45 40l-5 11" fill="none" stroke="#27332b" stroke-width="4" stroke-linecap="round"/><circle cx="47" cy="17" r="7" fill="#f0bd9b" stroke="#fff" stroke-width="1.2"/><path d="M40 16a7 7 0 0 1 14 0v2H40z" fill="#e33d3d" stroke="#fff" stroke-width="1.2"/><path d="M54 18h3" stroke="#27332b" stroke-width="1.5" stroke-linecap="round"/></svg>';
 function dist(a,b){const dLat=(b[0]-a[0])*rad,dLng=(b[1]-a[1])*rad;const x=Math.sin(dLat/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
 function d2(a,b){const dy=a[0]-b[0],dx=(a[1]-b[1])*Math.cos(a[0]*rad);return dx*dx+dy*dy;}
 let map=null,bike=null,customer=null,cur=null,lastTarget=null,anim=0,liveTimer=null,chan=null,orderId='';
@@ -20071,7 +20071,7 @@ function chips(wait){
   setNote('<div class="vg-dist-row"><span class="vg-dist-chip">📍 <b>'+fmtKm(rem)+'</b> दूर</span><span class="vg-dist-chip">⏱ लगभग <b>'+mins+' min</b></span><span class="vg-dist-chip">🟢 Live</span></div>');
 }
 function scootIcon(wait){
-  return L.divIcon({className:'stvn-map-emoji-marker',html:'<div class="vg-scoot'+(wait?' is-wait':'')+'"><span class="vg-scoot-halo"></span><span class="vg-scoot-badge">'+SCOOT+'</span></div>',iconSize:[48,48],iconAnchor:[24,24]});
+  return L.divIcon({className:'stvn-map-emoji-marker',html:'<div class="vg-scoot'+(wait?' is-wait':'')+'" aria-label="Vedant delivery rider"><span class="vg-scoot-halo"></span><span class="vg-scoot-brand">VEDANT</span><span class="vg-scoot-badge">'+SCOOT+'</span></div>',iconSize:[88,72],iconAnchor:[44,51]});
 }
 function pinIcon(emoji){return L.divIcon({className:'stvn-map-emoji-marker',html:'<div class="vg-pin">'+emoji+'</div>',iconSize:[34,34],iconAnchor:[17,17]})}
 function setBike(p){cur=p;if(bike)L.Marker.prototype.setLatLng.call(bike,p)}
@@ -20192,7 +20192,7 @@ window.stvnRenderCustomerDeliveryMap=function(order){
   cur=has?[pLat,pLng]:SHOP.slice();
   L.marker(SHOP,{icon:pinIcon('🏪'),keyboard:false}).addTo(myMap).bindPopup('Vedant Grocery Shop');
   if(customer)window.stvnCustomerHomeMarker=L.marker(customer,{icon:pinIcon('🏠'),keyboard:false}).addTo(myMap).bindPopup('आपका डिलीवरी पता');
-  bike=L.marker(cur,{icon:scootIcon(!has),zIndexOffset:1000,keyboard:false}).addTo(myMap).bindPopup('Delivery partner · Live');
+  bike=L.marker(cur,{icon:scootIcon(!has),zIndexOffset:1000,keyboard:false,title:'Vedant delivery rider'}).addTo(myMap).bindPopup('Vedant delivery partner · Live');
   window.stvnDeliveryBikeMarker=bike;
   // Other code (older realtime handler) calls these: route them through the smart versions.
   bike.setLatLng=function(pt){const p=Array.isArray(pt)?pt:[pt.lat,pt.lng];moveBike(Number(p[0]),Number(p[1]));return bike};
@@ -23583,7 +23583,7 @@ html.vgr-boot::before{content:"";position:fixed;inset:0;background:#0b1220;z-ind
 #vgrAsk .vgr-sheet{border-radius:20px;max-width:380px}
 #vgrToast{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:#111c14;color:#fff;border-radius:14px;padding:11px 16px;font-weight:700;font-size:14px;max-width:90%;text-align:center;display:none}
 #vgrSoundBar{display:none;background:#fff3cd;color:#7a5300;font-weight:800;font-size:13px;padding:9px 12px;text-align:center}
-#vgrPill{position:fixed;left:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:2147481500;background:#0b1220;color:#fff;border-radius:999px;padding:12px 16px;font-weight:900;font-size:14px;box-shadow:0 8px 22px #0006;border:2px solid #fbd34a;display:none;cursor:pointer}
+#vgrPill{position:fixed;left:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:2147481500;background:#0b1220;color:#fff;border-radius:999px;padding:12px 16px;font-weight:900;font-size:14px;box-shadow:0 8px 22px #0006;border:2px solid #fbd34a;display:none;cursor:pointer;max-width:calc(100vw - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vgrPill.show{display:block}
 #vgrPill.hot{animation:vgrp 1.2s infinite;background:#dc2626}
 .vgr-pin{font-size:30px;line-height:30px;text-align:center;filter:drop-shadow(0 2px 3px #0006)}
@@ -23676,6 +23676,7 @@ function bootOff(){document.documentElement.classList.remove("vgr-boot")}
 var S={uid:null,email:"",me:null,active:null,avail:[],stats:null,hist:[],skipped:{},seen:{},incoming:null,
        open:false,view:"",busy:false,pollT:null,pos:null,watch:null,wake:null,lastPush:0,lastPushPos:null,
        mapA:null,mapB:null,layers:{},routeAt:0,routePos:null,followPause:0,ctx:null,ringT:null,vibT:null,sound:false,
+       riderPushStatus:null,riderPushCheck:false,
        lastDash:0};
 try{S.skipped=JSON.parse(lsGet(SKIP_KEY)||"{}")||{}}catch(e){S.skipped={}}
 function saveSkips(){var n=Date.now();Object.keys(S.skipped).forEach(function(k){if(n-S.skipped[k]>20*60*1000)delete S.skipped[k]});lsSet(SKIP_KEY,JSON.stringify(S.skipped))}
@@ -23771,7 +23772,35 @@ function updatePill(){
   var show=!!(S.me&&S.uid&&S.me.on_duty&&!S.open);
   p.classList.toggle("show",show);
   p.classList.toggle("hot",!!(show&&(S.active||S.incoming)));
-  p.textContent=S.active?"🏍️ Order chal raha hai":(S.incoming?"🔔 Naya order!":"🏍️ Rider page");
+  var riderName=String(S.me&&S.me.full_name||"Rider").trim();
+  p.textContent=S.active?"🏍️ "+riderName+" • Order chal raha hai":(S.incoming?"🔔 "+riderName+" • Naya order!":"🏍️ "+riderName+" • On Duty");
+}
+function refreshRiderPushPrompt(){
+  var card=$("vgrPushCard"),button=$("vgrEnablePush"),message=$("vgrPushMessage");
+  if(!card)return;
+  if(!(S.me&&S.me.on_duty)||S.riderPushStatus===true){card.style.display="none";return}
+  if(S.riderPushStatus===null&&typeof window.vgCheckPushEnabled==="function"){
+    card.style.display="none";
+    if(S.riderPushCheck)return;
+    S.riderPushCheck=true;
+    var uid=S.uid;
+    window.vgCheckPushEnabled("rider").then(function(enabled){
+      if(S.uid!==uid)return;
+      S.riderPushStatus=!!enabled;
+      S.riderPushCheck=false;
+      refreshRiderPushPrompt();
+    }).catch(function(error){
+      if(S.uid!==uid)return;
+      console.warn("Could not check rider notification status:",error);
+      S.riderPushStatus=false;
+      S.riderPushCheck=false;
+      refreshRiderPushPrompt();
+    });
+    return;
+  }
+  card.style.display="block";
+  if(button){button.disabled=false;button.textContent="🔔 Enable background order alerts"}
+  if(message&&!/^❌/.test(message.textContent||""))message.textContent="Duty On है—orders के background alerts चालू करने के लिए notifications enable करें।";
 }
 
 /* ---------- data ---------- */
@@ -23881,7 +23910,6 @@ async function toggleDuty(){
   S.busy=true;
   if(want){
     unlockAudio();
-    try{if("Notification" in window&&Notification.permission==="granted"&&window.vgEnablePush)window.vgEnablePush("rider").catch(function(error){console.warn("Rider push subscription:",error)})}catch(e){}
     try{navigator.geolocation&&navigator.geolocation.getCurrentPosition(function(p){S.pos={lat:p.coords.latitude,lng:p.coords.longitude}},function(){},{enableHighAccuracy:true,timeout:15000})}catch(e){}
   }
   var r=await sb().rpc("rider_set_duty",{p_on:want});
@@ -23890,7 +23918,7 @@ async function toggleDuty(){
   S.me=r.data;
   if(want){lsSet("vgrDutyAt",String(Date.now()));getWake();startGeo();fx("duty","🟢 Aap On Duty ho — orders aayenge");tick(true)}
   else{lsDel("vgrDutyAt");unlockAudio();chime("dutyoff");hideIncoming(true);dropWake();if(!S.active)stopGeo();if(window.vgxDutyFx)window.vgxDutyFx(false);else toast("🔴 Aap Off Duty ho",2500)}
-  checkSoundBar();render();updatePill();
+  checkSoundBar();render();updatePill();refreshRiderPushPrompt();
 }
 
 /* ---------- geolocation ---------- */
@@ -24040,15 +24068,29 @@ function renderDash(){
   $("vgrDutyChip").style.display="";
   $("vgrBody").innerHTML=
   '<div id="vgrProfile"></div><div class="vgr-card vgr-dutycard off" id="vgrDutyCard"><div class="vgr-duty"><div class="vgr-dutyico" id="vgrDutyIco">😴</div><div style="flex:1;min-width:0"><h3 style="margin:0">Duty Status</h3><div class="vgr-muted" id="vgrDutyTxt"></div></div><button class="vgr-switch" id="vgrSwitch" type="button" aria-label="Toggle duty"></button></div></div>'+
-  '<div class="vgr-card"><button class="vgr-btn sec" id="vgrEnablePush" type="button">🔔 Enable background order alerts</button><div class="vgr-muted" id="vgrPushMessage" role="status" aria-live="polite" style="margin-top:8px">Allow notifications once to get new-order alerts when Vedant Delivery is closed.</div></div>'+
+  '<div class="vgr-card" id="vgrPushCard" style="display:none"><button class="vgr-btn sec" id="vgrEnablePush" type="button">🔔 Enable background order alerts</button><div class="vgr-muted" id="vgrPushMessage" role="status" aria-live="polite" style="margin-top:8px">Duty On है—orders के background alerts चालू करने के लिए notifications enable करें।</div></div>'+
   '<div id="vgrWait"></div><div class="vgr-grid2" style="margin-top:12px"><div class="vgr-stat"><b id="vgrStToday">₹0</b><span>Aaj ki kamai</span></div><div class="vgr-stat alt"><b id="vgrStTotal">₹0</b><span>Total earning</span></div></div>'+
   '<div class="vgr-grid2" style="margin-top:10px"><div class="vgr-stat alt"><b id="vgrStTc">0</b><span>Aaj delivered</span></div><div class="vgr-stat"><b id="vgrStAc">0</b><span>Total delivered</span></div></div>'+
   '<div class="vgr-grid2" style="margin-top:10px"><div class="vgr-stat alt"><b id="vgrTipToday">₹0</b><span>🎁 Today’s tips</span></div><div class="vgr-stat"><b id="vgrTipTotal">₹0</b><span>🎁 Total tips</span></div></div>'+
   '<div id="vgrExtra"></div>'+
   '<div class="vgr-card"><h3>✅ Delivered Orders</h3><div id="vgrHist"></div></div>';
   $("vgrSwitch").onclick=toggleDuty;
-  $("vgrEnablePush").onclick=function(){window.vgEnablePush("rider").catch(function(error){var el=$("vgrPushMessage");if(el)el.textContent="❌ "+error.message})};
+  $("vgrEnablePush").onclick=async function(){
+    var button=this;button.disabled=true;
+    try{
+      await window.vgEnablePush("rider");
+      S.riderPushStatus=true;
+      toast("✅ Background order alerts enabled",3000);
+    }catch(error){
+      S.riderPushStatus=false;
+      var el=$("vgrPushMessage");if(el)el.textContent="❌ "+error.message;
+    }finally{
+      button.disabled=false;
+      refreshRiderPushPrompt();
+    }
+  };
   renderDashBody();
+  refreshRiderPushPrompt();
 }
 function renderDashBody(){
   var me=S.me;if(!me||!$("vgrStToday"))return;renderExtra();renderProfile();if($("vgrTipToday")){$("vgrTipToday").textContent=money((S.stats||{}).today_tips);$("vgrTipTotal").textContent=money((S.stats||{}).total_tips)}
@@ -24057,6 +24099,7 @@ function renderDashBody(){
   $("vgrStTc").textContent=st.today_count||0;$("vgrStAc").textContent=st.total_count||0;
   $("vgrSwitch").classList.toggle("on",!!me.on_duty);var dc=$("vgrDutyCard");if(dc){dc.classList.toggle("on",!!me.on_duty);dc.classList.toggle("off",!me.on_duty);var di=$("vgrDutyIco");if(di)di.textContent=me.on_duty?"🏍️":"😴"}
   $("vgrDutyTxt").textContent=me.on_duty?"On Duty — naye orders aayenge":"Off Duty — On karo tabhi order aayenge";
+  refreshRiderPushPrompt();
   var ws=me.on_duty?"1":"0",wb=$("vgrWait");
   if(wb.getAttribute("data-s")!==ws){wb.setAttribute("data-s",ws);wb.innerHTML=ws==="1"?'<div class="vgr-card vgr-wait"><div class="vgr-pulse">🏍️</div><b>Order ka intezaar…</b><div class="vgr-muted">Screen on rakho aur ye app khula rakho, naya order aate hi ringtone bajegi.</div></div>':'<div class="vgr-card vgr-wait vgx-off"><div class="vgx-sleep">😴</div><b>Duty OFF</b><div class="vgr-muted">Duty ON karo tabhi naye orders aayenge.</div></div>'}
   var h=S.hist||[];
@@ -24260,7 +24303,7 @@ function startPolling(){
 function teardown(){
   if(S.pollT){clearInterval(S.pollT);S.pollT=null}
   stopRing();stopGeo();dropWake();destroyMaps();
-  S.me=null;S.active=null;S.incoming=null;S.avail=[];S.stats=null;S.hist=[];S.open=false;
+  S.me=null;S.active=null;S.incoming=null;S.avail=[];S.stats=null;S.hist=[];S.open=false;S.riderPushStatus=null;S.riderPushCheck=false;
   document.documentElement.classList.remove("vgr-active");var o=$("vgRider");if(o)o.classList.remove("vgr-open");
   var p=$("vgrPill");if(p)p.classList.remove("show");
   try{if(S.rt)sb().removeChannel(S.rt)}catch(e){}S.rt=null;
@@ -24270,7 +24313,7 @@ async function onSession(session){
   var u=session&&session.user;
   if(!u){if(S.uid||S.me)teardown();S.uid=null;S.email="";lsDel(MODE_KEY);bootOff();return}
   if(S.uid===u.id&&S.me){S.email=u.email||S.email;return}
-  S.uid=u.id;S.email=String(u.email||"").toLowerCase();
+  S.uid=u.id;S.email=String(u.email||"").toLowerCase();S.riderPushStatus=null;S.riderPushCheck=false;
   try{await loadMe()}catch(e){S.me=null}
   ensureMenu();
   if(S.me){
@@ -27103,6 +27146,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
     return bytes;
   }
+  window.vgCheckPushEnabled=async function(role){
+    if(!window.isSecureContext||!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)||Notification.permission!=="granted")return false;
+    var auth=await supabaseClient.auth.getUser();
+    if(auth.error)throw new Error(auth.error.message);
+    var user=auth.data&&auth.data.user;
+    if(!user)return false;
+    var registration=await navigator.serviceWorker.ready;
+    var subscription=await registration.pushManager.getSubscription();
+    if(!subscription)return false;
+    var saved=await supabaseClient.from("vg_push_subscriptions").select("id")
+      .eq("user_id",user.id).eq("role",role).eq("endpoint",subscription.endpoint).maybeSingle();
+    if(saved.error)throw new Error(saved.error.message);
+    return !!saved.data;
+  };
   window.vgEnablePush=async function(role){
     if(["customer","rider","admin"].indexOf(role)<0)throw new Error("Unknown notification role.");
     setPushMessage(role,"Preparing notifications…");
@@ -27149,8 +27206,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return true;
   };
 
-  window.vgSendAdminBroadcast=async function(){
-    var button=document.getElementById("vgPushSendButton");
+  window.vgSendAdminBroadcast=async function(audience){
+    var target=audience==="rider"?"rider":"customer";
+    var customerButton=document.getElementById("vgPushSendButton");
+    var riderButton=document.getElementById("vgPushSendRiderButton");
+    var button=target==="rider"?riderButton:customerButton;
     var title=String(document.getElementById("vgPushTitle")&&document.getElementById("vgPushTitle").value||"").trim();
     var body=String(document.getElementById("vgPushBody")&&document.getElementById("vgPushBody").value||"").trim();
     var fileInput=document.getElementById("vgPushImage"),file=fileInput&&fileInput.files&&fileInput.files[0];
@@ -27158,7 +27218,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(file&&file.size>4*1024*1024){setPushMessage("admin","❌ The image must be 4 MB or smaller.");return}
     var extensionByType={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"};
     if(file&&!extensionByType[file.type]){setPushMessage("admin","❌ Use a JPG, PNG, WEBP or GIF image.");return}
-    if(button){button.disabled=true;button.textContent="⏳ Sending…"}
+    [customerButton,riderButton].forEach(function(sendButton){if(sendButton)sendButton.disabled=true});
+    if(button)button.textContent="⏳ Sending…";
     setPushMessage("admin","Preparing your notification…");
     try{
       var sessionResult=await supabaseClient.auth.getSession();
@@ -27183,20 +27244,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           authorization:"Bearer "+session.access_token,
           "content-type":"application/json"
         },
-        body:JSON.stringify({action:"broadcast",title:title,body:body,image:imageUrl,url:"/"})
+        body:JSON.stringify({action:"broadcast",audience:target,title:title,body:body,image:imageUrl,url:"/"})
       });
       var result=await response.json();
       if(!response.ok)throw new Error(result.error||"Notification could not be sent.");
-      setPushMessage("admin","✅ Website notice is live; push sent to "+result.sent+" of "+result.total+" subscribed devices. Failed: "+result.failed+".");
+      if(target==="rider"){
+        setPushMessage("admin","✅ Rider push sent to "+result.sent+" of "+result.total+" subscribed riders. Failed: "+result.failed+".");
+      }else{
+        setPushMessage("admin","✅ Website notice is live; push sent to "+result.sent+" of "+result.total+" subscribed customers. Failed: "+result.failed+".");
+      }
       document.getElementById("vgPushTitle").value="";
       document.getElementById("vgPushBody").value="";
       if(fileInput)fileInput.value="";
-      await window.vgLoadPushAnnouncement();
+      if(target==="customer")await window.vgLoadPushAnnouncement();
     }catch(error){
-      console.error("Customer push broadcast failed:",error);
+      console.error(target+" push broadcast failed:",error);
       setPushMessage("admin","❌ "+String(error.message||error));
     }finally{
-      if(button){button.disabled=false;button.textContent="📣 Send to Customers"}
+      if(customerButton){customerButton.disabled=false;customerButton.textContent="📣 Send to Customers"}
+      if(riderButton){riderButton.disabled=false;riderButton.textContent="🛵 Send to Riders"}
     }
   };
 
@@ -27260,8 +27326,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(sessionResult.error)throw sessionResult.error;
       var session=sessionResult.data&&sessionResult.data.session;
       if(!session||String(session.user.id)!==String(ADMIN_OWNER_UID))throw new Error("Sign in with the owner Admin account first.");
-      var result=await supabaseClient.from("vg_push_announcements").update({is_active:false}).eq("is_active",true);
-      if(result.error)throw result.error;
+      var response=await fetch(pushFunctionUrl,{
+        method:"POST",
+        headers:{
+          apikey:SUPABASE_PUBLISHABLE_KEY,
+          authorization:"Bearer "+session.access_token,
+          "content-type":"application/json"
+        },
+        body:JSON.stringify({action:"hide_announcement"})
+      });
+      var result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Website notice could not be hidden.");
       try{localStorage.removeItem("vgPushNoticeDismissed")}catch(storageError){console.warn("Could not clear dismissed notice id:",storageError)}
       await window.vgLoadPushAnnouncement();
       setPushMessage("admin","✅ Current website notice hidden.");
