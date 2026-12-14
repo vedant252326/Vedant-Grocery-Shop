@@ -138,10 +138,11 @@
     var name=r==='admin'?'Vedant Admin':'Vedant Delivery';
     var short=r==='admin'?'Admin':'Delivery';
     var color=r==='admin'?'#3b1d8f':'#0f7a3a';
+    var roleIcon=r==='admin'?'admin-app-icon.svg':'delivery-app-icon.svg';
     var base=new URL('./',location.href);
     var start=new URL('./?app='+r,location.href);
     var manifest={
-      id:start.href,
+      id:new URL('app-id/'+(r==='admin'?'admin':'delivery'),base).href,
       name:name,
       short_name:short,
       start_url:start.href,
@@ -151,8 +152,7 @@
       background_color:color,
       theme_color:color,
       icons:[
-        {src:new URL('icons/app-icon-192.png',base).href,sizes:'192x192',type:'image/png',purpose:'any'},
-        {src:new URL('icons/app-icon-512.png',base).href,sizes:'512x512',type:'image/png',purpose:'any'}
+        {src:new URL('icons/'+roleIcon,base).href,sizes:'any',type:'image/svg+xml',purpose:'any'}
       ]
     };
     if(!link){link=document.createElement('link');link.rel='manifest';document.head.appendChild(link)}
@@ -20274,10 +20274,62 @@ window.addEventListener('online',soon);
 .vgd-pill.pending{background:#fff1cf;color:#8a5a00}.vgd-pill.delivered{background:#dff5e2;color:#0b7a1b}.vgd-pill.cancelled{background:#fde4e1;color:#b3261e}
 .vgd-pill.out_for_delivery,.vgd-pill.confirmed,.vgd-pill.preparing{background:#e2ecfc;color:#1f4f9f}
 .vgd-empty{padding:16px 0;color:var(--muted,#667585);font-size:13px;text-align:center}
+#adminContent>#vgAdminDashSection{grid-column:1/-1}
+#vgAdminDashSection .vgd-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+#vgAdminDashSection .vgd-action{min-width:0;min-height:48px;padding:10px 12px;border:1px solid #d5e6d9;border-radius:12px;background:linear-gradient(135deg,#fff,#edf8ef);color:#164c24;font-family:inherit;font-size:13px;font-weight:800;line-height:1.25;text-align:center;cursor:pointer}
+#vgAdminDashSection .vgd-action.primary{border-color:#12652a;background:linear-gradient(135deg,#17843b,#0d642a);color:#fff}
+#vgAdminDashSection .vgd-action:hover{filter:brightness(.97);box-shadow:0 5px 14px rgba(14,86,35,.12)}
+#vgAdminDashSection .vgd-stock-list{display:grid;gap:8px}
+#vgAdminDashSection .vgd-stock-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:10px 12px;border:1px solid var(--border,#e3e8ee);border-radius:12px;background:var(--surface,#fff)}
+#vgAdminDashSection .vgd-stock-name{min-width:0;overflow-wrap:anywhere;font-weight:850;font-size:13px}
+#vgAdminDashSection .vgd-stock-category{display:block;color:var(--muted,#667585);font-size:11px;margin-top:2px}
+#vgAdminDashSection .vgd-stock-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--muted,#667585)}
+#vgAdminDashSection .vgd-stock-state{padding:3px 8px;border-radius:99px;background:#e1f4e4;color:#17602a;font-size:10px;font-weight:900;white-space:nowrap}
+#vgAdminDashSection .vgd-stock-state.low{background:#fff1cf;color:#8a5a00}
+#vgAdminDashSection .vgd-stock-state.out{background:#fde4e1;color:#b3261e}
+#vgAdminDashSection .vgd-stock-manage{grid-column:2;grid-row:1/3;min-height:40px;padding:8px 11px;border:1px solid #cfe0d2;border-radius:10px;background:#fff;color:#165c2a;font-weight:850;cursor:pointer}
+#vgAdminDashSection .vgd-inventory-panel{grid-column:1/-1}
+#vgAdminDashSection .vgd-inventory-panel h4 small{display:block;margin-top:3px;font-size:11px;font-weight:600;color:var(--muted,#667585)}
+@media(min-width:901px){
+  #adminContent .admin-toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:18px;border:1px solid #d7e5d9;border-radius:20px;background:linear-gradient(145deg,#f8fcf8,#edf5ed)}
+  #adminContent .admin-toolbar>#admin-save-status{grid-column:1/-1;padding:10px 12px;border:1px solid #dce8dd;border-radius:12px;background:#fff}
+  #adminContent .admin-toolbar>.admin-btn,#adminContent .admin-toolbar>button,#adminContent .admin-toolbar>select{width:100%;min-width:0;min-height:46px!important;margin:0;padding:9px 10px!important;border-radius:12px;font-size:13px!important;line-height:1.25;text-align:center}
+  #adminContent .admin-toolbar>select{grid-column:span 2}
+  #adminContent .admin-toolbar>.admin-logout{grid-column:span 2}
+}
+#page-admin #adminProductsList{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px;padding:4px}
+#page-admin .product-admin-card{gap:12px;padding:14px;border-radius:16px;box-shadow:0 5px 16px rgba(32,38,33,.08)}
+#page-admin .product-admin-grid{gap:9px 12px}
+#page-admin .admin-product-name{font-size:16px;line-height:1.3}
+#page-admin .product-admin-grid>div{font-size:13px}
+#page-admin .product-admin-grid strong{font-size:11px}
+#page-admin .product-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#page-admin .product-admin-actions button{min-width:0;min-height:44px;padding:8px 10px;border-radius:11px;font-size:12px;line-height:1.2;white-space:normal}
+#page-admin .product-admin-actions .stock-in-btn{background:linear-gradient(135deg,#16803c,#0d682f)!important;color:#fff!important}
+#page-admin .product-admin-actions .stock-out-btn{background:linear-gradient(135deg,#b23a32,#8f211b)!important;color:#fff!important}
+#page-admin .product-admin-actions .admin-product-availability-toggle{grid-column:1/-1}
+#page-admin .product-admin-actions .product-delete-btn{background:#fff1f1!important;color:#a52a2a!important;border:1px solid #e6b9b9!important}
+#page-admin #adminProductListSection .admin-section-heading-actions{display:flex;flex-wrap:wrap;gap:8px}
+#page-admin #adminProductListSection .admin-section-heading-actions button{min-height:44px;padding:9px 13px;border-radius:11px;font-size:12px}
+@media(max-width:600px){
+  #vgAdminDashSection{padding:12px}
+  #vgAdminDashSection .vgd-head{align-items:flex-start;flex-direction:column}
+  #vgAdminDashSection .vgd-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #vgAdminDashSection .vgd-action{min-height:46px;padding:9px 7px;font-size:12px}
+  #vgAdminDashSection .vgd-actions .vgd-action:last-child{grid-column:1/-1}
+  #vgAdminDashSection .vgd-stock-row{padding:9px;gap:4px 8px}
+  #vgAdminDashSection .vgd-stock-name{font-size:12px}
+  #vgAdminDashSection .vgd-stock-manage{min-height:42px;padding:8px}
+  #page-admin #adminProductsList{grid-template-columns:minmax(0,1fr);gap:10px}
+  #page-admin .product-admin-card{padding:12px}
+  #page-admin .admin-product-name{font-size:15px}
+  #page-admin .product-admin-actions{gap:7px}
+  #page-admin .product-admin-actions button{min-height:46px;font-size:12px}
+}
 @media(max-width:900px){.vgd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.vgd-grid{grid-template-columns:1fr}}
 </style>
 <script id="vg-v9-admin-dashboard">
-/* Admin: all classic options stay visible. Dashboard is just one more toolbar button (closed by default). */
+/* Keep classic admin options visible; auto-open the dashboard for the authorized owner. */
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -20285,6 +20337,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const money=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
 const num=v=>Number(String(v==null?0:v).replace(/[^0-9.\-]/g,''))||0;
 const OPEN='✕ Close Dashboard',SHUT='📊 Dashboard';
+let defaultDashboardOpened=false;
 async function render(){
   const body=$('vgdBody');if(!body)return;
   body.innerHTML='<div class="vgd-empty">⏳ Dashboard load हो रहा है…</div>';
@@ -20292,9 +20345,10 @@ async function render(){
     const c=window.supabaseClient||supabaseClient;
     const [o,p]=await Promise.all([
       c.from('orders').select('*').order('order_date',{ascending:false}).limit(800),
-      c.from('products').select('id,stock,available')
+      c.from('products').select('id,name,category,unit,stock,available')
     ]);
     if(o.error)throw o.error;
+    if(p&&p.error)throw p.error;
     const seen=new Set();
     const orders=(o.data||[]).filter(x=>{const k=String(x.order_id||x.id);if(seen.has(k))return false;seen.add(k);return true});
     const prods=(p&&p.data)||[];
@@ -20306,21 +20360,32 @@ async function render(){
     const tRev=tOrders.filter(x=>!isCancel(x)).reduce((s,x)=>s+num(x.total),0);
     const pending=orders.filter(x=>String(x.order_status).toLowerCase()==='pending').length;
     const delivered=orders.filter(x=>String(x.order_status).toLowerCase()==='delivered').length;
-    const low=prods.filter(x=>Number(x.stock)<=5).length;
+    const out=prods.filter(x=>x.available===false||Number(x.stock)<=0).length;
+    const low=prods.filter(x=>x.available===false||Number(x.stock)<=5).length;
+    const stockAttention=prods.filter(x=>x.available===false||Number(x.stock)<=5)
+      .sort((a,b)=>Number(a.stock||0)-Number(b.stock||0)).slice(0,8);
     const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d});
     const series=days.map(d=>({l:d.toLocaleDateString('en-IN',{weekday:'short'}),v:live.filter(x=>dayKey(x.order_date)===dayKey(d)).reduce((s,x)=>s+num(x.total),0)}));
     const max=Math.max(1,...series.map(x=>x.v));
     const pill=s=>'<span class="vgd-pill '+esc(s)+'">'+esc(String(s||'').replace(/_/g,' '))+'</span>';
     const recent=orders.slice(0,6).map(x=>'<tr><td>#'+esc(x.order_id||x.id)+'</td><td>'+esc(x.customer_name||x.name||'—')+'</td><td>'+money(num(x.total))+'</td><td>'+pill(x.order_status)+'</td></tr>').join('');
+    const stockRows=stockAttention.map(x=>{
+      const stock=Number(x.stock)||0,available=x.available!==false&&stock>0;
+      const state=available?(stock<=5?'LOW STOCK':'IN STOCK'):'OUT OF STOCK';
+      const stateClass=available?(stock<=5?'low':''):'out';
+      return '<div class="vgd-stock-row"><div><b class="vgd-stock-name">'+esc(x.name||'Product')+'</b><small class="vgd-stock-category">'+esc(x.category||'Uncategorized')+'</small><div class="vgd-stock-meta">Stock: '+stock+' '+esc(x.unit||'piece')+' <span class="vgd-stock-state '+stateClass+'">'+state+'</span></div></div><button type="button" class="vgd-stock-manage" data-vgd-action="stock-item" data-product-id="'+esc(x.id)+'" aria-label="Manage stock for '+esc(x.name||'product')+'">Manage</button></div>';
+    }).join('');
     body.innerHTML=
+      '<div class="vgd-actions"><button type="button" class="vgd-action primary" data-vgd-action="add-product">＋ Add Product</button><button type="button" class="vgd-action" data-vgd-action="stock-list">📦 Manage Stock</button><button type="button" class="vgd-action" data-vgd-action="orders">📋 View Orders</button></div>'+
       '<div class="vgd-kpis">'+
       '<div class="vgd-kpi"><span>Orders today</span><b>'+tOrders.length+'</b><em>'+orders.length+' orders in total</em></div>'+
       '<div class="vgd-kpi"><span>Revenue today</span><b>'+money(tRev)+'</b><em>Cancelled excluded</em></div>'+
       '<div class="vgd-kpi '+(pending?'warn':'')+'"><span>Pending orders</span><b>'+pending+'</b><em>'+delivered+' delivered so far</em></div>'+
-      '<div class="vgd-kpi '+(low?'bad':'')+'"><span>Low stock items</span><b>'+low+'</b><em>'+prods.length+' products listed</em></div></div>'+
+      '<div class="vgd-kpi '+(low?'bad':'')+'"><span>Low / out of stock</span><b>'+low+'</b><em>'+out+' out of stock · '+prods.length+' products listed</em></div></div>'+
       '<div class="vgd-grid"><div class="vgd-panel"><h4>Revenue, last 7 days</h4><div class="vgd-bars">'+
       series.map(x=>'<div class="vgd-bar"><u>'+(x.v?money(x.v):'')+'</u><i style="height:'+Math.max(2,Math.round(x.v/max*100))+'%"></i><small>'+x.l+'</small></div>').join('')+'</div></div>'+
-      '<div class="vgd-panel"><h4>Recent orders</h4>'+(recent?'<div class="vgd-wrap"><table class="vgd-table"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead><tbody>'+recent+'</tbody></table></div>':'<div class="vgd-empty">No orders yet.</div>')+'</div></div>';
+      '<div class="vgd-panel"><h4>Recent orders</h4>'+(recent?'<div class="vgd-wrap"><table class="vgd-table"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead><tbody>'+recent+'</tbody></table></div>':'<div class="vgd-empty">No orders yet.</div>')+'</div>'+
+      '<div class="vgd-panel vgd-inventory-panel"><h4>Inventory attention <small>Low and out-of-stock products</small></h4>'+(stockRows?'<div class="vgd-stock-list">'+stockRows+'</div>':'<div class="vgd-empty">✅ No stock issues right now.</div>')+'</div></div>';
   }catch(err){
     body.innerHTML='<div class="vgd-empty">Dashboard load नहीं हुआ: '+esc(err&&err.message||err)+'. Refresh दबाएँ.</div>';
   }
@@ -20332,24 +20397,63 @@ function toggle(force){
   if(open){render();sec.scrollIntoView({behavior:'smooth',block:'start'})}
 }
 window.toggleAdminDashboard=toggle;
+async function openSection(sectionId,buttonId,openLabel,closeLabel){
+  const section=$(sectionId);if(!section)return false;
+  if(!section.hidden)return true;
+  if(sectionId==='adminOrdersSection'&&typeof window.toggleAdminOrdersView==='function'){
+    await window.toggleAdminOrdersView();return true;
+  }
+  if(typeof window.toggleAdminPanel==='function')await window.toggleAdminPanel(sectionId,buttonId,openLabel,closeLabel);
+  else $(buttonId)?.click();
+  return true;
+}
+async function focusStockProduct(productId){
+  const section=$('adminProductListSection'),wasOpen=!!section&&!section.hidden;
+  if(!await openSection('adminProductListSection','admin-view-product-list','📋 Product List','✕ Close Product List'))return;
+  if(wasOpen&&typeof window.loadAdminProducts==='function')await window.loadAdminProducts();
+  const search=$('admin-product-search');
+  if(search){search.value=productId==null?'':String(productId);if(typeof window.filterAdminProducts==='function')window.filterAdminProducts()}
+  if(productId!=null){
+    const card=[...document.querySelectorAll('#adminProductsList .product-admin-card')].find(x=>x.dataset.productId===String(productId));
+    if(card)card.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
+async function handleDashboardAction(event){
+  const button=event.target.closest('[data-vgd-action]');if(!button)return;
+  const action=button.getAttribute('data-vgd-action');
+  if(action==='add-product')await openSection('adminProductsSection','admin-view-product-management','🛍️ Product Management','✕ Close Product Management');
+  else if(action==='stock-list')await focusStockProduct(null);
+  else if(action==='stock-item')await focusStockProduct(button.getAttribute('data-product-id'));
+  else if(action==='orders')await openSection('adminOrdersSection','admin-view-orders','👁️ View Orders','✕ Close Orders');
+}
+function openDefaultDashboard(){
+  const content=$('adminContent'),section=$('vgAdminDashSection');
+  if(defaultDashboardOpened||!section||!content||window.__stvnOwnerAdminAuthorized!==true||content.style.display==='none')return;
+  defaultDashboardOpened=true;
+  toggle(true);
+}
 function ensure(){
   const content=$('adminContent'),toolbar=content&&content.querySelector('.admin-toolbar');
-  if(!toolbar||$('admin-view-dashboard'))return;
-  const btn=document.createElement('button');
-  btn.id='admin-view-dashboard';btn.type='button';btn.className='admin-btn';
-  btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','vgAdminDashSection');btn.textContent=SHUT;
-  btn.addEventListener('click',()=>toggle());
-  const status=$('admin-save-status');
-  if(status)status.insertAdjacentElement('afterend',btn);else toolbar.prepend(btn);
-  const sec=document.createElement('section');sec.id='vgAdminDashSection';sec.hidden=true;
-  sec.innerHTML='<div class="vgd-head"><div><h3>📊 Dashboard</h3><small>Orders, revenue and stock at a glance</small></div><div><button type="button" class="vgd-btn" id="vgdRefresh">↻ Refresh</button> <button type="button" class="vgd-btn" id="vgdClose">✕ Close</button></div></div><div id="vgdBody"></div>';
-  toolbar.insertAdjacentElement('afterend',sec);
-  $('vgdRefresh').addEventListener('click',render);
-  $('vgdClose').addEventListener('click',()=>toggle(false));
+  if(!toolbar)return;
+  if(!$('admin-view-dashboard')){
+    const btn=document.createElement('button');
+    btn.id='admin-view-dashboard';btn.type='button';btn.className='admin-btn';
+    btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','vgAdminDashSection');btn.textContent=SHUT;
+    btn.addEventListener('click',()=>toggle());
+    const status=$('admin-save-status');
+    if(status)status.insertAdjacentElement('afterend',btn);else toolbar.prepend(btn);
+    const sec=document.createElement('section');sec.id='vgAdminDashSection';sec.hidden=true;
+    sec.innerHTML='<div class="vgd-head"><div><h3>📊 Admin Dashboard</h3><small>Sales, orders, stock and quick actions</small></div><div><button type="button" class="vgd-btn" id="vgdRefresh">↻ Refresh</button> <button type="button" class="vgd-btn" id="vgdClose">✕ Close</button></div></div><div id="vgdBody"></div>';
+    toolbar.insertAdjacentElement('afterend',sec);
+    $('vgdRefresh').addEventListener('click',render);
+    $('vgdClose').addEventListener('click',()=>toggle(false));
+    $('vgdBody').addEventListener('click',handleDashboardAction);
+  }
+  openDefaultDashboard();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensure);else ensure();
 window.addEventListener('vedant-owner-admin-ready',ensure);
-setInterval(ensure,4000);
+setInterval(ensure,1500);
 })();
 </script>
 
