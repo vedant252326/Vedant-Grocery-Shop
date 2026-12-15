@@ -82,7 +82,8 @@
 <!-- Browser tab, supported search previews, and Apple touch icon -->
 <link rel="icon" type="image/png" sizes="48x48" href="https://vedantgrocery.shop/favicon-48.png">
 <link rel="icon" type="image/png" href="https://vedantgrocery.shop/logo.png">
-<link rel="apple-touch-icon" href="https://vedantgrocery.shop/logo.png">
+<link rel="apple-touch-icon" href="./icons/customer-app-icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#fbd34a">
 <style>html{background:var(--vgy,#fbd34a)}</style>
 <script id="vg-brand-color-early">
@@ -119,9 +120,10 @@
     var app=new URLSearchParams(location.search).get('app');
     app=String(app||'').toLowerCase();
     var r=h==='admin'?'admin':(h==='rider'||h==='delivery'||h==='partner')?'rider':
-      app==='admin'?'admin':app==='rider'?'rider':'';
+      app==='admin'?'admin':(app==='rider'||app==='delivery'||app==='partner')?'rider':'';
+    var customerEntry=app==='customer';
     var standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-    if(!r&&standalone){try{r=sessionStorage.getItem('vgAppRole')||''}catch(e){}}
+    if(!r&&standalone&&!customerEntry){try{r=sessionStorage.getItem('vgAppRole')||''}catch(e){}}
     var link=document.querySelector('link[rel="manifest"]');
     if(!r){
       if(!link){link=document.createElement('link');link.rel='manifest';document.head.appendChild(link)}
@@ -151,6 +153,12 @@
     });
   }catch(e){console.error('Could not prepare role-specific app install:',e)}
 })();
+</script>
+<script id="vg-pwa-install-event">
+window.addEventListener('beforeinstallprompt',function(event){
+  event.preventDefault();
+  window.__vgInstallPromptEvent=event;
+});
 </script>
 <style id="vg-app-cover">html[data-vgapp]:not(.vgapp-ready) body::after{content:"Loading…";position:fixed;inset:0;z-index:2147483200;display:grid;place-items:center;font:800 18px system-ui,sans-serif;color:#ffe08a;background:radial-gradient(120% 90% at 50% 0,#0f7a3a,#062a15 70%)}html[data-vgapp="admin"]:not(.vgapp-ready) body::after{background:radial-gradient(120% 90% at 50% 0,#3b1d8f,#120a2e 70%)}</style>
 <script id="vgr-boot">try{if(localStorage.getItem("vgRiderMode")==="rider"){document.documentElement.classList.add("vgr-boot");setTimeout(function(){document.documentElement.classList.remove("vgr-boot")},7000)}}catch(e){}</script>
@@ -18030,7 +18038,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    let msg=`${emoji} *Hi ${name&&name!=='N/A'?name:'there'}!* ${line} 🛍️  |  *Order ID:* ${cleanId}`;
    if(total)msg+=`  |  *Total: ${total}*`;
    if(payment)msg+=`  |  *Payment: ${payment}*`;
-   if(status==='out_for_delivery'||status==='shipped')msg+=`  |  📍 Track: https://vedantgrocery.shop/#track`;
+   if(status==='out_for_delivery'||status==='shipped')msg+=`  |  📍 Live delivery tracking: https://vedantgrocery.shop/#track (sign in with the Gmail used for this order, then select Order ID ${cleanId} to view the live map)`;
    const url='https://wa.me/'+n+'?text='+encodeURIComponent(msg);
    const win=window.open(url,'_blank','noopener,noreferrer');if(!win)window.location.href=url;
  };
@@ -25449,15 +25457,52 @@ function initOff(){if(!navigator.onLine)goOffline()}
 if(D.body)initOff();else D.addEventListener('DOMContentLoaded',initOff);
 
 /* ================= 2. VIP ACCOUNT + VISIBLE LANGUAGE CHOOSER ================= */
-var installEv=null;
-window.addEventListener('beforeinstallprompt',function(e){installEv=e});
-window.addEventListener('appinstalled',function(){installEv=null});
+var installEv=window.__vgInstallPromptEvent||null;
+var roleInstallButton=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installEv=e;window.__vgInstallPromptEvent=e});
+window.addEventListener('appinstalled',function(){installEv=null;window.__vgInstallPromptEvent=null;if(roleInstallButton)roleInstallButton.remove()});
 function standalone(){try{return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
 function load(k){try{return JSON.parse(localStorage.getItem(window.stvnCustomerStorageKey(k))||'{}')||{}}catch(e){return {}}}
 function toast(m){
   var t=$('vgxToast');if(!t){t=D.createElement('div');t.id='vgxToast';t.className='vgx-toast';D.body.appendChild(t)}
   t.textContent=m;void t.offsetWidth;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show')},2200);
 }
+function promptInstall(){
+  if(installEv){
+    var ev=installEv;installEv=null;window.__vgInstallPromptEvent=null;
+    try{
+      Promise.resolve(ev.prompt()).then(function(){return ev.userChoice}).then(function(choice){
+        if(!choice||choice.outcome!=='accepted')toast(T('Install was not completed. You can try again from the browser menu.','इंस्टॉल पूरा नहीं हुआ। ब्राउज़र मेन्यू से फिर कोशिश करें।'));
+      },function(error){
+        console.error('PWA install prompt failed:',error);
+        toast(T('Install dialog could not open. Try the browser menu.','इंस्टॉल डायलॉग नहीं खुला। ब्राउज़र मेन्यू से कोशिश करें।'));
+      });
+    }catch(error){
+      console.error('PWA install prompt failed:',error);
+      toast(T('Install dialog could not open. Try the browser menu.','इंस्टॉल डायलॉग नहीं खुला। ब्राउज़र मेन्यू से कोशिश करें।'));
+    }
+    return;
+  }
+  if(/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
+    toast(T('Safari: tap Share □↑ then "Add to Home Screen"','Safari में Share □↑ दबाएँ, फिर "Add to Home Screen" चुनें'));
+  }else{
+    toast(T('Browser menu ⋮ → Install app / Add to Home screen','ब्राउज़र मेन्यू ⋮ → Install app / होम स्क्रीन पर जोड़ें'));
+  }
+}
+function addInstallButton(){
+  if(standalone()||window.__vgQrEntry||!D.body||roleInstallButton)return;
+  var role=R.getAttribute('data-vgapp')||'customer';
+  roleInstallButton=D.createElement('button');
+  roleInstallButton.type='button';
+  roleInstallButton.id='vgPwaInstallButton';
+  roleInstallButton.textContent=role==='admin'?'📲 Install Admin App':role==='rider'?'📲 Install Delivery App':'📲 Install Grocery App';
+  roleInstallButton.setAttribute('aria-label',role==='admin'?'Install Vedant Admin':role==='rider'?'Install Vedant Delivery':'Install Vedant Grocery Shop');
+  roleInstallButton.style.cssText='position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:99998;padding:11px 15px;border:0;border-radius:999px;background:#0f7a3a;color:#fff;font:800 13px system-ui,sans-serif;box-shadow:0 5px 16px #0004;cursor:pointer';
+  if(role==='admin')roleInstallButton.style.background='#3b1d8f';
+  roleInstallButton.addEventListener('click',promptInstall);
+  D.body.appendChild(roleInstallButton);
+}
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',addInstallButton,{once:true});else addInstallButton();
 function curLang(){return hi()?'hi':'en'}
 function setLang(l){
   if(l===curLang())return;
@@ -25519,9 +25564,7 @@ D.addEventListener('click',function(e){
   var act=a.getAttribute('data-vgx-act');
   if(act==='refresh'){location.reload()}
   else if(act==='install'){
-    if(installEv){var ev=installEv;installEv=null;try{ev.prompt();ev.userChoice&&ev.userChoice.then(function(){})}catch(x){}}
-    else if(/iphone|ipad|ipod/i.test(navigator.userAgent))toast(T('Safari: tap Share □↑ then "Add to Home Screen"','Safari में Share □↑ दबाएँ, फिर "Add to Home Screen" चुनें'));
-    else toast(T('Browser menu ⋮ → Install app / Add to Home screen','ब्राउज़र मेन्यू ⋮ → Install app / होम स्क्रीन पर जोड़ें'));
+    promptInstall();
   }
 },true);
 function watch(){
@@ -27299,7 +27342,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     copy.style.cssText="min-width:0;display:grid;gap:3px";
     var heading=document.createElement("strong");
     heading.textContent=result.data.title;
-    heading.style.cssText="font-size:15px;font-weight:900";
+    heading.style.q3wtf5gx="font-size:15px;font-weight:900";
     var description=document.createElement("span");
     description.textContent=result.data.body;
     description.style.cssText="font-size:13px;line-height:1.4;overflow-wrap:anywhere";
