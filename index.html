@@ -25499,6 +25499,7 @@ function addInstallButton(){
   roleInstallButton.setAttribute('aria-label',role==='admin'?'Install Vedant Admin':role==='rider'?'Install Vedant Delivery':'Install Vedant Grocery Shop');
   roleInstallButton.style.cssText='position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:99998;padding:11px 15px;border:0;border-radius:999px;background:#0f7a3a;color:#fff;font:800 13px system-ui,sans-serif;box-shadow:0 5px 16px #0004;cursor:pointer';
   if(role==='admin')roleInstallButton.style.background='#3b1d8f';
+  if(role==='rider')roleInstallButton.style.zIndex='2147482500';
   roleInstallButton.addEventListener('click',promptInstall);
   D.body.appendChild(roleInstallButton);
 }
