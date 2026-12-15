@@ -2,7 +2,7 @@
 
 /* Vedant Grocery Shop - service worker
    Bump VERSION whenever the app shell or notification handlers change. */
-const VERSION = 'v21';
+const VERSION = 'v22';
 const PREFIX = 'vedant-grocery-pwa-';
 const CACHE = PREFIX + VERSION;
 
