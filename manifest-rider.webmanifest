@@ -1,23 +1,24 @@
 {
-  "id": "/app-id/delivery",
-  "name": "Vedant Delivery",
-  "short_name": "Delivery",
-  "start_url": "/?app=rider",
+  "id": "/app-id/admin",
+  "name": "Vedant Admin",
+  "short_name": "Admin",
+  "start_url": "/?app=admin",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#0f7a3a",
-  "theme_color": "#0f7a3a",
+  "background_color": "#3b1d8f",
+  "theme_color": "#3b1d8f",
   "lang": "en",
   "icons": [
     {
-      "src": "/icons/delivery-app-icon-192.png",
+      "src": "/icons/admin-app-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/delivery-app-icon-512.png",
+      "src": "/icons/admin-app-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
