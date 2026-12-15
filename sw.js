@@ -2,7 +2,7 @@
 
 /* Vedant Grocery Shop - service worker
    Bump VERSION whenever the app shell or notification handlers change. */
-const VERSION = 'v19';
+const VERSION = 'v21';
 const PREFIX = 'vedant-grocery-pwa-';
 const CACHE = PREFIX + VERSION;
 
@@ -12,6 +12,10 @@ const PRECACHE = [
   INDEX,
   new URL('supabase.js', ROOT).href,
   new URL('manifest.webmanifest', ROOT).href,
+  new URL('manifest-admin.webmanifest', ROOT).href,
+  new URL('manifest-rider.webmanifest', ROOT).href,
+  new URL('icons/customer-app-icon-192.png', ROOT).href,
+  new URL('icons/customer-app-icon-512.png', ROOT).href,
   new URL('logo.png', ROOT).href
 ];
 
