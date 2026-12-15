@@ -5,6 +5,7 @@
   "start_url": "/?app=admin",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#3b1d8f",
   "theme_color": "#3b1d8f",
