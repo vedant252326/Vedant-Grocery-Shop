@@ -20051,6 +20051,34 @@ if(!hook()){const t=setInterval(()=>{if(hook())clearInterval(t)},400);setTimeout
 })();
 </script>
 
+<style id="vg-v11-live-style">
+/* ---------- v11: live map upgrades (ETA card, status, alerts, trail, night map) ---------- */
+#stvn-customer-delivery-map{position:relative}
+.vg-scoot-badge{transform:rotate(var(--tilt,0deg));transform-origin:50% 72%;transition:transform .6s ease}
+.vg-scoot.is-moving .vg-scoot-badge{animation:vgRideBob .55s ease-in-out infinite}
+@keyframes vgRideBob{0%,100%{translate:0 0}50%{translate:0 -2px}}
+.vg-eta-ov{position:absolute;left:10px;top:10px;right:60px;z-index:900;pointer-events:none}
+.vg-eta-card{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:7px 13px 7px 7px;border-radius:16px;background:#fff;color:#16221a;border:1px solid #cfe7d3;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.vg-eta-min{flex:0 0 auto;min-width:52px;padding:7px 8px;border-radius:12px;background:#0e8e2b;color:#fff;text-align:center;line-height:1}
+.vg-eta-min b{display:block;font-size:22px;font-weight:900}
+.vg-eta-min small{display:block;margin-top:2px;font-size:10px;font-weight:800;opacity:.92}
+.vg-eta-txt{min-width:0}
+.vg-eta-txt strong{display:block;font-size:13px;line-height:1.25}
+.vg-eta-txt span{display:block;margin-top:2px;font-size:11.5px;line-height:1.3;color:#5b6b60}
+.vg-eta-card.is-wait .vg-eta-min{background:#d9860b}
+.vg-eta-card.is-near .vg-eta-min{background:#e0451f;animation:vgNearPulse 1s ease-in-out infinite}
+@keyframes vgNearPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.vg-map-btns{position:absolute;right:10px;top:10px;z-index:900;display:flex;flex-direction:column;gap:8px}
+.vg-map-btn{width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #cfe7d3;background:#fff;color:#16221a;font-size:18px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.vg-map-btn:active{transform:scale(.94)}
+.vg-near-banner{position:absolute;left:10px;right:10px;bottom:34px;z-index:900;padding:11px 14px;border-radius:14px;background:#0e8e2b;color:#fff;font-weight:800;font-size:14px;line-height:1.3;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.35);animation:vgBannerIn .35s ease both}
+@keyframes vgBannerIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#stvn-customer-delivery-map .leaflet-tile-pane{filter:none}
+#stvn-customer-delivery-map.vg-map-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.86) contrast(.92) saturate(.8)}
+html[data-vg-dark="1"] .vg-eta-card,html[data-vg-dark="1"] .vg-map-btn{background:#18201b;color:#eef4ef;border-color:#2d3830}
+html[data-vg-dark="1"] .vg-eta-txt span{color:#a9b9ae}
+@media(prefers-reduced-motion:reduce){.vg-scoot.is-moving .vg-scoot-badge,.vg-eta-card.is-near .vg-eta-min,.vg-near-banner{animation:none!important}.vg-scoot-badge{transition:none}}
+</style>
 <script id="vg-v9-live-map">
 /* Live delivery map: exact scooter position, smooth movement, trimmed route, auto-refresh. */
 (function(){
@@ -20064,25 +20092,152 @@ function dist(a,b){const dLat=(b[0]-a[0])*rad,dLng=(b[1]-a[1])*rad;const x=Math.
 function d2(a,b){const dy=a[0]-b[0],dx=(a[1]-b[1])*Math.cos(a[0]*rad);return dx*dx+dy*dy;}
 let map=null,bike=null,customer=null,cur=null,lastTarget=null,anim=0,liveTimer=null,chan=null,orderId='';
 let routeLine=null,routeCasing=null,routeCoords=[],routeCum=[],routeIdx=0,routeBusy=false,routeAt=0,routeSpeed=6,routeTotal=0,ended=false;
+
+/* ===== v11 upgrades: heading tilt, ETA card, status, near alerts, trail, share, night map ===== */
+let stage='',riderName='',lastMoveAt=0,idleTimer=null,trail=[],trailLine=null,ov=null,flags={},bannerTimer=null,zoomed=false;
+const tt=(en,hi)=>window.vgT?window.vgT(en,hi):en;
+const bearing=(a,b)=>{const dl=(b[1]-a[1])*rad,y=Math.sin(dl)*Math.cos(b[0]*rad),x=Math.cos(a[0]*rad)*Math.sin(b[0]*rad)-Math.sin(a[0]*rad)*Math.cos(b[0]*rad)*Math.cos(dl);return (Math.atan2(y,x)/rad+360)%360};
+function scootEl(){try{return bike&&bike.getElement&&bike.getElement()?bike.getElement().querySelector('.vg-scoot'):null}catch(e){return null}}
+function faceBike(from,to){
+  const el=scootEl();if(!el)return;
+  el.classList.add('is-moving');
+  if(dist(from,to)<4)return;
+  /* side-view scooter: left/right flip decides the side, road direction tilts the nose up or down */
+  let t=-Math.cos(bearing(from,to)*rad)*14;
+  if(el.classList.contains('is-left'))t=-t;
+  el.style.setProperty('--tilt',t.toFixed(1)+'deg');
+}
+function pushTrail(p){
+  if(!map||!p)return;
+  const last=trail[trail.length-1];
+  if(last&&dist(last,p)<8)return;
+  trail.push([p[0],p[1]]);if(trail.length>400)trail.shift();
+  if(!trailLine){trailLine=L.polyline(trail,{color:'#8fd19b',weight:5,opacity:.95,dashArray:'1 10',lineCap:'round',interactive:false}).addTo(map);try{trailLine.bringToBack()}catch(e){}}
+  else trailLine.setLatLngs(trail);
+}
+function statusFor(rem){
+  if(stage&&stage!=='picked')return [tt('Rider is on the way to collect your order','राइडर आपका ऑर्डर लेने जा रहा है'),'shop'];
+  if(rem<=60)return [tt('Your rider is at your doorstep','राइडर आपके दरवाज़े पर है'),'near'];
+  if(rem<=200)return [tt('Rider is very close — please come out','राइडर बहुत पास है — बाहर आइए'),'near'];
+  if(rem<=600)return [tt('Almost there','बस पहुँचने ही वाला है'),''];
+  return [tt('Your order is on the way','आपका ऑर्डर रास्ते में है'),''];
+}
+function updateBubble(rem,mins,wait){
+  if(!ov)return;
+  const card=ov.querySelector('.vg-eta-card');if(!card)return;
+  const m=card.querySelector('.vg-eta-min'),x=card.querySelector('.vg-eta-txt');
+  if(wait||rem==null){
+    card.className='vg-eta-card is-wait';
+    m.innerHTML='<b>…</b><small>GPS</small>';
+    x.innerHTML='<strong>'+tt('Waiting for rider location','राइडर की लोकेशन का इंतज़ार')+'</strong><span>'+tt('Live tracking starts shortly','लाइव ट्रैकिंग जल्द शुरू होगी')+'</span>';
+    return;
+  }
+  const st=statusFor(rem),shop=st[1]==='shop';
+  card.className='vg-eta-card'+(st[1]==='near'?' is-near':'');
+  m.innerHTML=shop?'<b>🏪</b><small>shop</small>':(rem<=60?'<b>●</b><small>live</small>':'<b>'+mins+'</b><small>min</small>');
+  let sub=fmtKm(rem)+' '+tt('away','दूर');
+  const idle=Math.floor((Date.now()-lastMoveAt)/60000);
+  if(!shop&&idle>=2&&rem>120)sub='⏸ '+tt('Rider stopped for '+idle+' min (traffic or weak signal)','राइडर '+idle+' मिनट से रुका है (ट्रैफिक या कमज़ोर सिग्नल)');
+  x.innerHTML='<strong>'+st[0]+'</strong><span>'+sub+'</span>';
+}
+function banner(msg){
+  const el=map&&map.getContainer?map.getContainer():null;if(!el)return;
+  let b=el.querySelector('.vg-near-banner');
+  if(!b){b=document.createElement('div');b.className='vg-near-banner';b.setAttribute('role','status');el.appendChild(b)}
+  b.textContent=msg;b.hidden=false;
+  clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>{try{b.remove()}catch(e){}},9000);
+}
+function nearAlert(rem){
+  if(stage&&stage!=='picked')return;
+  const key=k=>'vgNear_'+orderId+'_'+k;
+  const seen=k=>{try{return sessionStorage.getItem(key(k))==='1'}catch(e){return !!flags[k]}};
+  const mark=k=>{flags[k]=1;try{sessionStorage.setItem(key(k),'1')}catch(e){}};
+  const level=rem<=100?100:(rem<=300?300:0);
+  if(!level||seen(level))return;
+  mark(level);if(level===100)mark(300);
+  const msg=level===100?tt('Your rider has reached your location 🛵','राइडर आपकी लोकेशन पर पहुँच गया है 🛵'):tt('Your rider is about 300 m away — please be ready','राइडर करीब 300 मीटर दूर है — तैयार रहें');
+  banner(msg);
+  try{navigator.vibrate&&navigator.vibrate([220,110,220])}catch(e){}
+  try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification('Vedant Grocery',{body:msg,icon:'logo.png'})}catch(e){}
+}
+function autoZoom(rem){
+  if(zoomed||!map||!customer||!cur||rem>400||(stage&&stage!=='picked'))return;
+  zoomed=true;
+  try{map.fitBounds(L.latLngBounds([cur,customer]),{padding:[70,70],maxZoom:18,animate:true})}catch(e){}
+}
+function tickIdle(){
+  if(!map||ended)return;
+  const el=scootEl();
+  if(el&&Date.now()-lastMoveAt>6000)el.classList.remove('is-moving');
+  if(cur)chips(false);
+}
+function wantDark(){
+  let s=null;try{s=localStorage.getItem('vgMapTheme')}catch(e){}
+  if(s)return s==='dark';
+  const h=new Date().getHours();
+  return document.documentElement.getAttribute('data-vg-dark')==='1'||h>=19||h<6;
+}
+function applyMapTheme(el,btn){
+  const d=wantDark();el.classList.toggle('vg-map-dark',d);
+  if(btn){btn.textContent=d?'☀️':'🌙';btn.setAttribute('aria-label',d?tt('Light map','लाइट मैप'):tt('Night map','नाइट मैप'))}
+}
+function shareTrack(){
+  if(!cur)return;
+  const mins=customer?Math.max(1,Math.round(dist(cur,customer)/routeSpeed/60)):null;
+  const link='https://www.google.com/maps?q='+cur[0].toFixed(6)+','+cur[1].toFixed(6);
+  const txt=tt(
+    'My Vedant Grocery order is on the way'+(mins?' — about '+mins+' min away':'')+'.'+(riderName?' Rider: '+riderName+'.':'')+' Rider location right now: '+link,
+    'मेरा Vedant Grocery का ऑर्डर रास्ते में है'+(mins?' — करीब '+mins+' मिनट दूर':'')+'।'+(riderName?' राइडर: '+riderName+'।':'')+' राइडर की अभी की लोकेशन: '+link);
+  if(navigator.share){navigator.share({title:'Vedant Grocery',text:txt}).catch(()=>{})}
+  else window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
+}
+function showWholeRoute(){
+  if(!map||!cur)return;
+  const pts=[cur];if(customer)pts.push(customer);
+  try{map.fitBounds(L.latLngBounds(pts),{padding:[60,60],maxZoom:17,animate:true})}catch(e){}
+}
+function buildOverlay(el){
+  el.querySelectorAll('.vg-eta-ov,.vg-map-btns,.vg-near-banner').forEach(n=>n.remove());
+  ov=document.createElement('div');ov.className='vg-eta-ov';
+  ov.innerHTML='<div class="vg-eta-card is-wait"><div class="vg-eta-min"></div><div class="vg-eta-txt"></div></div>';
+  el.appendChild(ov);
+  const btns=document.createElement('div');btns.className='vg-map-btns';
+  btns.innerHTML='<button type="button" class="vg-map-btn" data-a="share" aria-label="'+tt('Share ETA and rider location','ETA और राइडर लोकेशन शेयर करें')+'">📤</button>'
+    +'<button type="button" class="vg-map-btn" data-a="theme"></button>'
+    +'<button type="button" class="vg-map-btn" data-a="fit" aria-label="'+tt('Show full route','पूरा रास्ता दिखाएँ')+'">🎯</button>';
+  el.appendChild(btns);
+  try{L.DomEvent.disableClickPropagation(btns);L.DomEvent.disableScrollPropagation(btns)}catch(e){}
+  const themeBtn=btns.querySelector('[data-a="theme"]');
+  btns.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const a=b.getAttribute('data-a');
+    if(a==='share')shareTrack();
+    else if(a==='fit')showWholeRoute();
+    else if(a==='theme'){const d=!el.classList.contains('vg-map-dark');try{localStorage.setItem('vgMapTheme',d?'dark':'light')}catch(x){}applyMapTheme(el,themeBtn)}
+  });
+  applyMapTheme(el,themeBtn);
+  updateBubble(null,0,true);
+}
+
 function noteEl(){return document.getElementById('stvn-delivery-map-note')}
 function fmtKm(m){return m<950?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(1)+' km'}
 function setNote(html){const n=noteEl();if(n)n.innerHTML=html}
 function chips(wait){
   if(!map)return;
-  if(wait||!cur){setNote('<div class="vg-dist-row"><span class="vg-dist-chip is-wait">📡 Delivery partner की GPS location का इंतज़ार है…</span></div>');return}
-  if(!customer){setNote('<div class="vg-dist-row"><span class="vg-dist-chip">Customer GPS location उपलब्ध नहीं है</span></div>');return}
+  if(wait||!cur){updateBubble(null,0,true);setNote('<div class="vg-dist-row"><span class="vg-dist-chip is-wait">📡 Delivery partner की GPS location का इंतज़ार है…</span></div>');return}
+  if(!customer){updateBubble(null,0,true);setNote('<div class="vg-dist-row"><span class="vg-dist-chip">Customer GPS location उपलब्ध नहीं है</span></div>');return}
   let rem;
   if(routeCoords.length){
     rem=dist(cur,routeCoords[Math.min(routeIdx,routeCoords.length-1)])+(routeTotal-(routeCum[Math.min(routeIdx,routeCum.length-1)]||0));
   }else rem=dist(cur,customer);
-  const mins=Math.max(1,Math.round(rem/routeSpeed/60));
+  const mins=Math.max(1,Math.round(rem/routeSpeed/60));updateBubble(rem,mins);nearAlert(rem);autoZoom(rem);
   setNote('<div class="vg-dist-row"><span class="vg-dist-chip">📍 <b>'+fmtKm(rem)+'</b> दूर</span><span class="vg-dist-chip">⏱ लगभग <b>'+mins+' min</b></span><span class="vg-dist-chip">🟢 Live</span></div>');
 }
 function scootIcon(wait){
   return L.divIcon({className:'stvn-map-emoji-marker',html:'<div class="vg-scoot'+(wait?' is-wait':'')+'" aria-label="Vedant delivery rider"><span class="vg-scoot-halo"></span><span class="vg-scoot-brand">VEDANT</span><span class="vg-scoot-badge">'+SCOOT+'</span></div>',iconSize:[88,72],iconAnchor:[44,51]});
 }
 function pinIcon(emoji){return L.divIcon({className:'stvn-map-emoji-marker',html:'<div class="vg-pin">'+emoji+'</div>',iconSize:[34,34],iconAnchor:[17,17]})}
-function setBike(p){cur=p;if(bike)L.Marker.prototype.setLatLng.call(bike,p)}
+function setBike(p){cur=p;if(bike)L.Marker.prototype.setLatLng.call(bike,p);pushTrail(p)}
 function follow(p){
   if(!map)return;
   try{if(!map.getBounds().pad(-0.18).contains(p))L.Map.prototype.panTo.call(map,p,{animate:true,duration:.8})}catch(e){}
@@ -20134,7 +20289,7 @@ function moveBike(lat,lng,instant){
     if(to[1]<from[1]-1e-7)el.classList.add('is-left');else if(to[1]>from[1]+1e-7)el.classList.remove('is-left');
     el.classList.remove('is-wait');
   }
-  lastTarget=to;cancelAnimationFrame(anim);
+  lastTarget=to;lastMoveAt=Date.now();faceBike(from,to);cancelAnimationFrame(anim);
   const d=dist(from,to);
   // a big deviation from the planned road means the partner took another path: re-plan now
   if(routeCoords.length){const near=routeCoords.slice(routeIdx,routeIdx+80).reduce((m,p)=>Math.min(m,dist(p,to)),Infinity);if(near>70)fetchRoute(true)}
@@ -20152,7 +20307,7 @@ function stopLive(){
   if(liveTimer){clearInterval(liveTimer);liveTimer=null}
   if(chan){try{const c=sb();c&&c.removeChannel(chan)}catch(e){}chan=null}
 }
-function cleanup(){stopLive();cancelAnimationFrame(anim);map=null;bike=null;routeLine=null;routeCasing=null;routeCoords=[];routeCum=[];routeIdx=0;lastTarget=null;cur=null;routeBusy=false;window.stvnDeliveryBikeMarker=null;window.stvnCustomerHomeMarker=null}
+function cleanup(){stopLive();if(idleTimer){clearInterval(idleTimer);idleTimer=null}trail=[];trailLine=null;ov=null;flags={};zoomed=false;stage='';riderName='';cancelAnimationFrame(anim);map=null;bike=null;routeLine=null;routeCasing=null;routeCoords=[];routeCum=[];routeIdx=0;lastTarget=null;cur=null;routeBusy=false;window.stvnDeliveryBikeMarker=null;window.stvnCustomerHomeMarker=null}
 function apply(o){
   if(!o||!map)return;
   const st=String(o.order_status||'').toLowerCase();
@@ -20160,6 +20315,7 @@ function apply(o){
     if(!ended){ended=true;stopLive();try{window.stvnLoadMyOrdersByAccount&&window.stvnLoadMyOrdersByAccount()}catch(e){}}
     return;
   }
+  if(o.rider_stage&&String(o.rider_stage)!==stage){stage=String(o.rider_stage);if(cur)chips(false)}
   if(o.delivery_boy_latitude==null||o.delivery_boy_longitude==null)return;
   const la=Number(o.delivery_boy_latitude),ln=Number(o.delivery_boy_longitude);
   if(ok(la,ln))moveBike(la,ln);
@@ -20168,7 +20324,9 @@ async function poll(){
   if(document.hidden||!map||!orderId)return;
   const c=sb();if(!c)return;
   try{
-    const {data,error}=await c.from('orders').select('order_status,delivery_boy_latitude,delivery_boy_longitude').eq('order_id',orderId).limit(5);
+    let q=await c.from('orders').select('order_status,delivery_boy_latitude,delivery_boy_longitude,rider_stage').eq('order_id',orderId).limit(5);
+    if(q.error)q=await c.from('orders').select('order_status,delivery_boy_latitude,delivery_boy_longitude').eq('order_id',orderId).limit(5);
+    const {data,error}=q;
     if(error||!data||!data.length)return;
     apply(data.find(r=>ok(Number(r.delivery_boy_latitude),Number(r.delivery_boy_longitude)))||data[0]);
   }catch(e){}
@@ -20202,6 +20360,9 @@ window.stvnRenderCustomerDeliveryMap=function(order){
   if(customer)window.stvnCustomerHomeMarker=L.marker(customer,{icon:pinIcon('🏠'),keyboard:false}).addTo(myMap).bindPopup('आपका डिलीवरी पता');
   bike=L.marker(cur,{icon:scootIcon(!has),zIndexOffset:1000,keyboard:false,title:'Vedant delivery rider'}).addTo(myMap).bindPopup('Vedant delivery partner · Live');
   window.stvnDeliveryBikeMarker=bike;
+  stage=String(order.rider_stage||'');riderName=String(order.rider_name||'');lastMoveAt=Date.now();zoomed=false;flags={};trail=[];trailLine=null;
+  buildOverlay(el);if(has)pushTrail(cur);
+  idleTimer=setInterval(tickIdle,15000);
   // Other code (older realtime handler) calls these: route them through the smart versions.
   bike.setLatLng=function(pt){const p=Array.isArray(pt)?pt:[pt.lat,pt.lng];moveBike(Number(p[0]),Number(p[1]));return bike};
   myMap.panTo=function(pt){const p=Array.isArray(pt)?pt:(pt?[pt.lat,pt.lng]:null);if(!p||!ok(Number(p[0]),Number(p[1])))return myMap;follow([Number(p[0]),Number(p[1])]);return myMap};
@@ -20213,6 +20374,114 @@ window.stvnRenderCustomerDeliveryMap=function(order){
   startLive(String(order.order_id||order.id||''));
 };
 window.stvnUpdateRemainingDeliveryRoute=(la,ln)=>moveBike(Number(la),Number(ln));
+})();
+</script>
+
+<script id="vg-v11-admin-live-map">
+/* Admin: all active riders on one map + late delivery warning. Additive, owner admin only. */
+(function(){
+'use strict';
+const SHOP=[25.3698055556,83.1131388889];
+const $=id=>document.getElementById(id);
+const sb=()=>window.supabaseClient||(typeof supabaseClient!=='undefined'?supabaseClient:null);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DONE=/^(delivered|cancelled|canceled|cancelled_by_admin|rejected|completed)$/i;
+const good=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a)>1e-4&&Math.abs(b)>1e-4&&Math.abs(a)<=90&&Math.abs(b)<=180;
+let map=null,layer=null,btn=null,sec=null,lastLoad=0,lateMin=40,seen={},fitted=false,busy=false,rows=[];
+try{const v=Number(localStorage.getItem('vgLateMin'));if(v>=10&&v<=180)lateMin=v}catch(e){}
+function pin(emoji,late){return L.divIcon({className:'stvn-map-emoji-marker',html:'<div class="vg-pin" style="'+(late?'border-color:#d62d20;':'')+'">'+emoji+'</div>',iconSize:[34,34],iconAnchor:[17,17]})}
+function ensureUI(){
+  if($('vgLiveMapBtn'))return true;
+  if(window.__stvnOwnerAdminAuthorized!==true)return false;
+  const anchor=$('admin-sound-email-toggle');if(!anchor||!anchor.parentElement)return false;
+  btn=document.createElement('button');btn.type='button';btn.id='vgLiveMapBtn';btn.className='admin-btn';btn.textContent='🗺️ Live Map';
+  anchor.parentElement.appendChild(btn);
+  sec=document.createElement('section');sec.id='vgLiveMapSection';sec.hidden=true;
+  sec.style.cssText='margin:16px 0;padding:14px;border:1px solid var(--border);border-radius:18px;background:var(--surface)';
+  sec.innerHTML='<div class="admin-section-heading-row"><h3 style="margin:0">🗺️ Live Riders Map</h3><button type="button" class="admin-btn vg-panel-x" data-lm="close">✕ Close</button></div>'
+    +'<p class="admin-small" id="vgLmSummary" role="status">Loading…</p>'
+    +'<label class="admin-small" for="vgLmLate">Late alert after <input id="vgLmLate" type="number" min="10" max="180" step="5" style="width:70px;margin:0 4px"> min</label>'
+    +'<div id="vgLmAlert" role="alert"></div>'
+    +'<div id="vgLmMap" style="height:340px;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--border)"></div>'
+    +'<div id="vgLmList"></div>';
+  const os=$('adminOrdersSection');
+  if(os&&os.parentNode)os.parentNode.insertBefore(sec,os);else anchor.parentElement.parentElement.appendChild(sec);
+  $('vgLmLate').value=lateMin;
+  $('vgLmLate').addEventListener('change',function(){const v=Math.max(10,Math.min(180,Number(this.value)||40));lateMin=v;this.value=v;try{localStorage.setItem('vgLateMin',String(v))}catch(e){}seen={};draw()});
+  btn.addEventListener('click',toggle);
+  sec.addEventListener('click',function(e){
+    const c=e.target.closest('[data-lm="close"]');if(c){sec.hidden=true;return}
+    const g=e.target.closest('[data-lm-go]');if(g&&map){const p=g.getAttribute('data-lm-go').split(',').map(Number);if(good(p[0],p[1]))map.setView(p,17,{animate:true});$('vgLmMap').scrollIntoView({behavior:'smooth',block:'nearest'})}
+  });
+  return true;
+}
+function toggle(){
+  sec.hidden=!sec.hidden;
+  if(!sec.hidden){fitted=false;load().then(function(){if(map)setTimeout(function(){map.invalidateSize()},60)});sec.scrollIntoView({behavior:'smooth',block:'nearest'})}
+}
+async function load(){
+  if(busy)return;busy=true;lastLoad=Date.now();
+  try{
+    const c=sb();if(!c)return;
+    const r=await c.from('orders').select('*').not('rider_id','is',null).order('order_date',{ascending:false}).limit(80);
+    if(r.error){const s=$('vgLmSummary');if(s)s.textContent='Live map load nahi hua: '+r.error.message;return}
+    rows=(r.data||[]).filter(function(o){return !DONE.test(o.order_status||'')&&o.rider_stage!=='delivered'});
+    draw();
+  }catch(e){console.warn('live map',e)}
+  finally{busy=false}
+}
+function ageMin(o){const t=new Date(o.order_date).getTime();return Number.isFinite(t)?Math.max(0,Math.round((Date.now()-t)/60000)):0}
+function draw(){
+  if(!sec)return;
+  const late=rows.filter(function(o){return ageMin(o)>lateMin});
+  btn.textContent='🗺️ Live Map ('+rows.length+(late.length?' • ⚠️ '+late.length:'')+')';
+  const s=$('vgLmSummary');
+  if(s)s.textContent=rows.length?(rows.length+' active delivery • '+late.length+' late (> '+lateMin+' min)'):'Abhi koi rider delivery par nahi hai.';
+  const al=$('vgLmAlert');
+  if(al){
+    al.innerHTML=late.map(function(o){return '<div style="margin-top:8px;padding:9px 12px;border-radius:12px;background:#fdecea;color:#8a1f14;font-weight:700;font-size:13px">⚠️ Order #'+esc(String(o.order_id).slice(-6))+' — '+ageMin(o)+' min ho gaye'+(o.rider_name?' • Rider: '+esc(o.rider_name):'')+'</div>'}).join('');
+    late.forEach(function(o){if(!seen[o.order_id]){seen[o.order_id]=1;if(!sec.hidden){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}});
+  }
+  const list=$('vgLmList');
+  if(list)list.innerHTML=rows.map(function(o){
+    const isLate=ageMin(o)>lateMin,la=Number(o.delivery_boy_latitude),ln=Number(o.delivery_boy_longitude),has=good(la,ln);
+    const stg={accepted:'Shop ja raha hai',picked:'Delivery par hai'}[o.rider_stage]||o.rider_stage||'';
+    const ph=String(o.rider_phone||'').replace(/[^0-9+]/g,'');
+    return '<div style="margin-top:8px;padding:9px 11px;border:1px solid '+(isLate?'#d62d20':'var(--border)')+';border-radius:12px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center">'
+      +'<b>#'+esc(String(o.order_id).slice(-6))+'</b><span>🏍️ '+esc(o.rider_name||'Rider')+'</span><span>'+esc(stg)+'</span>'
+      +'<span style="'+(isLate?'color:#d62d20;font-weight:800':'')+'">⏱ '+ageMin(o)+' min'+(isLate?' • Late':'')+'</span>'
+      +(has?'':'<span>📡 GPS nahi</span>')
+      +(ph?'<a class="admin-btn" style="text-decoration:none" href="tel:'+esc(ph)+'">📞 Call</a>':'')
+      +(has?'<button type="button" class="admin-btn" data-lm-go="'+la+','+ln+'">📍 Dikhao</button>':'')
+      +'</div>';
+  }).join('');
+  if(sec.hidden)return;
+  if(!window.L){if(s)s.textContent+=' • Map load ho raha hai…';return}
+  if(!map){
+    map=L.map('vgLmMap',{scrollWheelZoom:false}).setView(SHOP,14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    layer=L.layerGroup().addTo(map);
+    L.marker(SHOP,{icon:pin('🏪'),keyboard:false}).addTo(map).bindPopup('Vedant Grocery Shop');
+  }
+  layer.clearLayers();
+  const pts=[SHOP];
+  rows.forEach(function(o){
+    const isLate=ageMin(o)>lateMin,la=Number(o.delivery_boy_latitude),ln=Number(o.delivery_boy_longitude),cl=Number(o.latitude),cn=Number(o.longitude);
+    if(good(cl,cn)){L.marker([cl,cn],{icon:pin('🏠',isLate),keyboard:false}).addTo(layer).bindPopup('Order #'+esc(String(o.order_id).slice(-6)));pts.push([cl,cn])}
+    if(good(la,ln)){
+      L.marker([la,ln],{icon:pin('🛵',isLate),zIndexOffset:500,keyboard:false}).addTo(layer).bindPopup('<b>'+esc(o.rider_name||'Rider')+'</b><br>Order #'+esc(String(o.order_id).slice(-6))+'<br>'+ageMin(o)+' min'+(isLate?' • Late':''));
+      pts.push([la,ln]);
+      if(good(cl,cn))L.polyline([[la,ln],[cl,cn]],{color:isLate?'#d62d20':'#0fae26',weight:3,opacity:.8,dashArray:'6 8',interactive:false}).addTo(layer);
+    }
+  });
+  map.invalidateSize();
+  if(!fitted&&pts.length>1){fitted=true;map.fitBounds(L.latLngBounds(pts),{padding:[40,40],maxZoom:16})}
+}
+setInterval(function(){
+  if(!ensureUI()||document.hidden)return;
+  const every=sec.hidden?20000:8000;
+  if(Date.now()-lastLoad>every)load();
+},2000);
 })();
 </script>
 
@@ -26847,7 +27116,7 @@ async function sess(){var c=sb();if(!c)return null;try{var r=await c.auth.getSes
 function kk(role){return 'vgStaffOk:'+role+':'+curUid}
 function unlocked(role){try{if(!curUid)return false;var v=sessionStorage.getItem(kk(role));return !!v&&Date.now()-Number(v)<TTL}catch(e){return false}}
 function setOk(role){try{sessionStorage.setItem(kk(role),String(Date.now()))}catch(e){}}
-function clearOk(){try{Object.keys(sessionStorage).forEach(function(k){if(k.indexOf('vgStaffOk:')===0)sessionStorage.removeItem(k)})}catch(e){}}
+function clearOk(){try{Object.keys(sessionStorage).forEach(function(k){if(k.indexOf('vgStaffOk:')===0)sessionStorage.removeItem(k)})}catch(e){}try{localStorage.removeItem('vgAdminWho')}catch(e){}}
 window.vgStaffUnlocked=unlocked;
 async function status(role){var c=sb();var r=await c.rpc('vg_staff_status',{p_role:role});if(r.error)return missing(r.error)?{missing:true}:{error:r.error.message};return r.data||{}}
 /* ---------- PIN screen: mode = enter | create | login (mobile number + PIN) ---------- */
@@ -26947,7 +27216,7 @@ function pinModal(role,mode){
         var vo=await c.auth.verifyOtp({token_hash:d.token_hash,type:'email'});
         if(vo.error)vo=await c.auth.verifyOtp({token_hash:d.token_hash,type:'magiclink'});
         if(vo.error){err('Could not start session: '+vo.error.message);pin='';paint();return}
-        await sess();setOk(role);try{localStorage.setItem('vgStaffPhone:'+role,phone)}catch(e){}
+        await sess();setOk(role);try{localStorage.setItem('vgStaffPhone:'+role,phone)}catch(e){}if(role==='admin'){try{localStorage.setItem('vgAdminWho',JSON.stringify({phone:phone,t:Date.now()}))}catch(e){}try{if(window.vgAdmPermsRefresh)window.vgAdmPermsRefresh()}catch(e){}}
         end(true);return;
       }
       busy=true;var v=await c.rpc('vg_staff_verify',{p_role:role,p_pin:wp(role,pin)});busy=false;
@@ -27052,7 +27321,7 @@ function buildBox(){
   var adminPanel=$('vgAdminLoginSection');
   if(!adminPanel){
     adminPanel=document.createElement('section');adminPanel.id='vgAdminLoginSection';adminPanel.className='vgStaffPanel';adminPanel.hidden=true;
-    adminPanel.innerHTML='<h3>🛡️ Admin Login</h3><small>Set the Admin mobile number and 4-digit PIN for direct <b>#admin</b> link access. Owner Gmail login still opens Admin without a PIN.</small>'+
+    adminPanel.innerHTML='<h3>🛡️ Admin Login</h3><small>Owner login: set your own mobile number and 4-digit PIN for the <b>#admin</b> link. That link opens only the Admin Panel. Staff logins and their roles are managed in <b>Team access</b> below.</small>'+
       '<input id="vgAdPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Your (Owner) mobile number"><input id="vgAdPin" inputmode="numeric" maxlength="4" placeholder="Admin PIN (4 digit)">'+
       '<div class="row"><button type="button" class="b p" data-vgs="admpin">🔐 Save Admin Login</button></div><div id="vgAdMsg" class="admin-small" style="margin-top:6px"></div><hr>'+
       '<small>Shareable links</small><div class="lk">Admin: '+esc(link('admin'))+'</div><div class="lk">Rider: '+esc(link('rider'))+'</div>'+
@@ -27170,6 +27439,469 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <!-- ===== /VG STAFF ACCESS ===== -->
+<style id="vg-v12-admin-shell-css">
+/* ===== v12: the #admin link opens ONLY the Admin Panel (no shop, no home cards, no customer widgets) ===== */
+html[data-vgapp="admin"] nav.modern-nav,
+html[data-vgapp="admin"] .promo-strip,
+html[data-vgapp="admin"] .modern-bottom-nav,
+html[data-vgapp="admin"] main.page:not(#page-admin),
+html[data-vgapp="admin"] #stvnProfileBar,
+html[data-vgapp="admin"] #stvnProfileModal,
+html[data-vgapp="admin"] #stvnCustomerCareLauncher,
+html[data-vgapp="admin"] #stvnCustomerCareCard,
+html[data-vgapp="admin"] #stvn-live-order-bar,
+html[data-vgapp="admin"] #stvn-delivery-charge-info,
+html[data-vgapp="admin"] #vgrPill,
+html[data-vgapp="admin"] #vLangGate,
+html[data-vgapp="admin"] #stvnCustomerLoginGate,
+html[data-vgapp="admin"] #stvnLocationFirstGate,
+html[data-vgapp="admin"] #order-confirmation-modal,
+html[data-vgapp="admin"] .order-confirmation-modal,
+html[data-vgapp="admin"] #stvnPhonePeQrModal,
+html[data-vgapp="admin"] #stvnWithdrawSuccessOverlay,
+html[data-vgapp="admin"] #fxFall,
+html[data-vgapp="admin"] #fxPop,
+html[data-vgapp="admin"] #vgOff,
+html[data-vgapp="admin"] #vgOffFull,
+html[data-vgapp="admin"] #vgCare,
+html[data-vgapp="admin"] #vgFlow,
+html[data-vgapp="admin"] #vgLo,
+html[data-vgapp="admin"] #vgSplash,
+html[data-vgapp="admin"] #vgOtpRider,
+html[data-vgapp="admin"] #vgRider,
+html[data-vgapp="admin"] .stvn-product-detail-modal,
+html[data-vgapp="admin"] #adminLoginBox,
+html[data-vgapp="admin"] #adminPanel>h2{display:none!important}
+html[data-vgapp="admin"] body{padding:0!important;margin:0;overflow:auto!important;background:#f4f1ff}
+html[data-vgapp="admin"] body.dark{background:#0f1420}
+html[data-vgapp="admin"] #page-admin{min-height:100dvh;padding-top:0!important}
+html[data-vgapp="admin"] #page-admin>#adminPanel{padding:0 12px}
+
+/* top bar */
+#vgAdmBar{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -12px 12px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:linear-gradient(135deg,#1e1140,#3b1d8f);color:#fff;box-shadow:0 8px 22px -12px rgba(30,17,64,.9)}
+#vgAdmBar .vgab-l{display:flex;align-items:center;gap:10px;min-width:0}
+#vgAdmBar .vgab-logo{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.14);font-size:20px}
+#vgAdmBar b{display:block;font-size:16px;font-weight:900;letter-spacing:.2px;line-height:1.15}
+#vgAdmBar small{display:block;max-width:56vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;color:#ffe08a}
+#vgAdmOut{flex:0 0 auto;min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:13px;cursor:pointer}
+#vgAdmOut:active{transform:scale(.96)}
+html:not([data-vgapp="admin"]) #vgAdmBar{display:none}
+
+/* permission check / access notice */
+html.vg-perm-wait #adminContent{visibility:hidden!important}
+html.vg-perm-wait[data-vgapp="admin"] #page-admin::after{content:"Checking your access…";position:fixed;left:0;right:0;top:45%;text-align:center;font:800 15px system-ui,sans-serif;color:#3b1d8f}
+html.vg-perm-deny #page-admin{display:none!important}
+#vgAdmDeny{display:none;position:fixed;inset:0;z-index:2147483100;place-items:center;padding:20px;background:radial-gradient(120% 90% at 50% 0,#3b1d8f,#120a2e 70%);font-family:system-ui,sans-serif}
+html.vg-perm-deny #vgAdmDeny{display:grid}
+#vgAdmDeny .vgad-box{width:min(100%,380px);padding:26px 22px;border-radius:24px;background:#fff;color:#1b1230;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.45)}
+#vgAdmDeny .vgad-ic{font-size:44px}
+#vgAdmDeny h2{margin:8px 0 6px;font-size:21px}
+#vgAdmDeny p{margin:0 0 16px;color:#5d5878;line-height:1.5;font-size:14px}
+#vgAdmDeny .vgad-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#vgAdmDeny button{min-height:46px;padding:10px 18px;border:0;border-radius:14px;font-weight:800;font-size:15px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#6f42c1,#3b1d8f)}
+#vgAdmDeny button[data-vgad="out"]{background:#fff;color:#3b1d8f;border:1.5px solid #cdbff2}
+
+/* team access panel (inside Admin Login) */
+#vgTeamBox{margin-top:4px}
+#vgTeamBox select.vgTmSel{width:100%;margin-top:6px;padding:12px;border:1.5px solid #d1d5db;border-radius:12px;font:inherit;font-size:15px;color:#111;background:#fff;box-sizing:border-box}
+.vgTmGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.vgTmP{display:flex;align-items:flex-start;gap:8px;padding:9px;border:1.5px solid #d6cdf3;border-radius:12px;background:#fff;cursor:pointer;min-width:0}
+.vgTmP.on{border-color:#6f42c1;background:#f1ecff}
+.vgStaffPanel .vgTmP input{flex:0 0 18px;width:18px;height:18px;margin:2px 0 0;padding:0;accent-color:#6f42c1}
+.vgTmP span{min-width:0}
+.vgTmP b{display:block;font-size:12.5px;line-height:1.25;color:#1b1230}
+.vgTmP small{margin-top:2px;font-size:11px;line-height:1.3}
+.vgTmChips{margin-top:6px;font-size:12px;line-height:1.5;color:#3b1d8f;font-weight:700}
+.vgTmWarn{margin:8px 0;padding:10px 12px;border-radius:12px;background:#fff4e5;border:1px solid #f5c98a;color:#7a4300;font-size:12.5px;line-height:1.45}
+.vgTmEdit{margin-top:8px;padding-top:6px;border-top:1px dashed #cdbff2}
+@media(max-width:380px){.vgTmGrid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#vgAdmOut:active{transform:none}}
+</style>
+<script id="vg-v12-admin-shell">
+(function(){
+'use strict';
+if(window.__vgAdmShell)return;window.__vgAdmShell=1;
+var R=document.documentElement,D=document;
+function $(i){return D.getElementById(i)}
+function sb(){try{return window.supabaseClient||(typeof supabaseClient!=='undefined'?supabaseClient:null)}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+function missing(e){return !!e&&/could not find the (function|table)|schema cache|does not exist|PGRST20[24]|42883|42P01/i.test((e.message||'')+' '+(e.code||''))}
+function denied(e){return !!e&&(e.code==='42501'||/permission denied|row-level security/i.test(e.message||''))}
+function say(m){try{if(typeof window.stvnAlert==='function')return window.stvnAlert(m)}catch(e){}alert(m)}
+function ask(m){try{if(typeof window.stvnConfirm==='function')return Promise.resolve(window.stvnConfirm(m))}catch(e){}return Promise.resolve(confirm(m))}
+function appMode(){return R.getAttribute('data-vgapp')==='admin'}
+
+/* ---------- what each permission controls ---------- */
+var PERMS=[
+  {k:'dashboard',e:'📊',l:'Dashboard',d:'Sales and stats'},
+  {k:'orders',e:'📦',l:'Orders',d:'View and update orders, returns'},
+  {k:'care',e:'🧑‍💼',l:'Customer Care',d:'Customer messages'},
+  {k:'riders',e:'🏍️',l:'Riders & Live Map',d:'Rider list, live map, delivery OTP'},
+  {k:'products',e:'🛍️',l:'Products',d:'Add/edit products, photos, categories'},
+  {k:'offers',e:'🎁',l:'Offers & Coupons',d:'Offers and coupon codes'},
+  {k:'delivery',e:'🚚',l:'Delivery settings',d:'Delivery ETA and charges'},
+  {k:'shop',e:'🏪',l:'Shop Status',d:'Open / close the shop'},
+  {k:'money',e:'💸',l:'Withdrawals',d:'Withdrawal requests'},
+  {k:'theme',e:'🎉',l:'Festival & Theme',d:'Festival theme, header color'},
+  {k:'notify',e:'🔔',l:'Alerts & Push',d:'Sound, email and push messages'},
+  {k:'rideracc',e:'🛵',l:'Rider Access',d:'Create or block rider logins'}
+];
+var SEL={
+  dashboard:'#admin-view-dashboard,#vgAdminDashSection',
+  orders:'#admin-view-orders,#adminOrdersSection,#adminOrderFilter,#vgAdminOrderSearch,#vgReturnsAdminBtn,#vgRetAdminSection,#stvn-new-order-alert',
+  care:'#admin-view-customer-care,#adminCustomerCareSection',
+  riders:'#vgrAdminBtn,#vgrAdminSection,#vgLiveMapBtn,#vgLiveMapSection,#vgOtpAdminBtn',
+  products:'#admin-view-product-management,#admin-view-category-display,#admin-view-product-list,#adminProductsSection,#adminCategoryDisplaySection,#adminProductListSection',
+  offers:'#admin-coupon-toolbar-toggle,#stvnOfferQuickToggle,#vgCouponAdmin,#stvnOffersAdmin',
+  delivery:'#stvnDeliveryQuickToggle,#stvnDeliveryEtaAdmin',
+  shop:'#admin-shop-status-toolbar-toggle,#adminShopStatusSection',
+  money:'#admin-view-withdrawal-status,#stvnWithdrawalAdmin',
+  theme:'#admin-festival-toolbar-toggle,#adminFestivalSection,#admin-header-color-toggle,#adminHeaderColorSection,#admin-vip-theme-toggle',
+  notify:'#admin-sound-email-toggle,#adminSoundEmailSection,#admin-push-notification-toggle,#vgPushAdminSection',
+  rideracc:'#vgRiderAccessBtn,#vgRiderAccessSection'
+};
+var OWNER_ONLY='#vgAdminLoginBtn,#vgAdminLoginSection';
+var ALL=PERMS.map(function(p){return p.k});
+var PRESETS=[
+  {id:'manager',l:'Manager (everything except Admin Login)',keys:ALL},
+  {id:'orders',l:'Orders & Delivery',keys:['orders','care','riders','shop']},
+  {id:'products',l:'Products & Offers',keys:['products','offers','delivery']},
+  {id:'care',l:'Customer Care',keys:['care','orders']},
+  {id:'custom',l:'Custom (choose below)',keys:[]}
+];
+function presetLabel(id){var p=PRESETS.filter(function(x){return x.id===id})[0];return p?p.l.replace(/\s*\(.*\)$/,''):'Staff'}
+function permLabels(perms){
+  var on=PERMS.filter(function(p){return perms&&perms[p.k]});
+  if(on.length===PERMS.length)return 'Full access (everything except Admin Login)';
+  return on.length?on.map(function(p){return p.e+' '+p.l}).join(' · '):'No sections';
+}
+
+/* ---------- who is signed in ---------- */
+function who(){
+  try{var v=JSON.parse(localStorage.getItem('vgAdminWho')||'null');return v&&/^[6-9]\d{9}$/.test(String(v.phone))?{phone:String(v.phone)}:null}catch(e){return null}
+}
+var S={full:true,perms:{},name:'Owner',label:'Owner',ready:true,key:'',at:0,busy:false,msg:''};
+
+function setClass(c,on){R.classList.toggle(c,!!on)}
+function permCss(){
+  var st=$('vgAdmPermCss');
+  if(!st){st=D.createElement('style');st.id='vgAdmPermCss';D.head.appendChild(st)}
+  var css='';
+  if(!S.full){
+    var sel=[OWNER_ONLY];
+    PERMS.forEach(function(p){if(!S.perms[p.k])sel.push(SEL[p.k])});
+    css=sel.join(',')+'{display:none!important}';
+  }
+  if(st.textContent!==css)st.textContent=css;
+}
+function ensureDeny(){
+  var d=$('vgAdmDeny');
+  if(!d){
+    d=D.createElement('div');d.id='vgAdmDeny';d.setAttribute('role','alert');
+    d.innerHTML='<div class="vgad-box"><div class="vgad-ic">🔒</div><h2></h2><p></p><div class="vgad-row"><button type="button" data-vgad="retry">Try again</button><button type="button" data-vgad="out">Log out</button></div></div>';
+    D.body.appendChild(d);
+    d.addEventListener('click',function(e){
+      var b=e.target.closest('[data-vgad]');if(!b)return;
+      if(b.getAttribute('data-vgad')==='retry'){S.msg='';resolve(true)}else logout(true);
+    });
+  }
+  return d;
+}
+function showNotice(title,text,canRetry){
+  var d=ensureDeny();
+  d.querySelector('h2').textContent=title;d.querySelector('p').textContent=text;
+  d.querySelector('[data-vgad="retry"]').style.display=canRetry?'':'none';
+  setClass('vg-perm-deny',true);
+}
+function hideNotice(){setClass('vg-perm-deny',false)}
+
+function finish(o){
+  S.full=!!o.full;S.perms=o.perms||{};S.name=o.name||'Owner';S.label=o.label||'Owner';
+  S.ready=true;S.key=o.key;S.at=Date.now();S.msg='';
+  setClass('vg-perm-wait',false);hideNotice();permCss();ensureBar();
+}
+var inflight=null,again=false;
+function resolve(force){
+  if(inflight){if(force)again=true;return inflight}
+  inflight=runResolve(force).then(function(){},function(){}).then(function(){
+    inflight=null;
+    if(again){again=false;return resolve(true)}
+  });
+  return inflight;
+}
+async function runResolve(force){
+  var w=who();
+  if(!w){
+    if(S.key!==''||!S.ready||S.msg)finish({full:true,key:''});
+    else{setClass('vg-perm-wait',false)}
+    return;
+  }
+  if(!force&&S.ready&&S.key===w.phone&&Date.now()-S.at<45000)return;
+  var c=sb();if(!c)return;
+  try{
+    if(S.key!==w.phone||force){ /* fail closed while we check */
+      S.ready=false;S.full=false;S.perms={};setClass('vg-perm-wait',true);permCss();
+    }
+    var ss=await c.auth.getSession();
+    if(!(ss&&ss.data&&ss.data.session))return; /* not signed in yet: keep waiting */
+    var a=await c.from('vg_staff_access').select('*').eq('role','admin').eq('phone',w.phone).maybeSingle();
+    if(a.error)throw a.error;
+    var row=a.data;
+    if(!row||row.active===false){
+      S.ready=true;S.key=w.phone;S.at=Date.now();S.full=false;S.perms={};
+      setClass('vg-perm-wait',false);permCss();
+      showNotice('Access removed','The owner has removed or blocked your Admin access. Please contact the owner.',false);
+      return;
+    }
+    if(/^owner$/i.test(String(row.name||'').trim())){finish({full:true,name:'Owner',label:'Owner',key:w.phone});return}
+    var r=await c.from('vg_admin_roles').select('*').eq('phone',w.phone).maybeSingle();
+    if(r.error&&!missing(r.error))throw r.error;
+    if(r.error||!r.data){finish({full:true,name:row.name||'Owner',label:'Owner',key:w.phone});return} /* never added as team member = owner/legacy login */
+    var p=r.data.perms;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){p={}}}
+    p=p||{};var perms={};ALL.forEach(function(k){perms[k]=!!p[k]});
+    finish({full:false,perms:perms,name:row.name||'Staff',label:presetLabel(r.data.preset),key:w.phone});
+  }catch(e){
+    S.ready=false;S.msg=(e&&e.message)||'error';
+    setClass('vg-perm-wait',true);
+    showNotice('Could not check your access','Please check your internet connection and try again.',true);
+  }
+}
+
+/* ---------- top bar (only in the #admin app) ---------- */
+function ensureBar(){
+  if(!appMode())return;
+  var pg=$('page-admin');if(!pg)return;
+  var bar=$('vgAdmBar');
+  if(!bar){
+    bar=D.createElement('header');bar.id='vgAdmBar';
+    bar.innerHTML='<div class="vgab-l"><span class="vgab-logo">🛡️</span><div><b>Vedant Admin</b><small id="vgAdmWho"></small></div></div><button type="button" id="vgAdmOut">Log out</button>';
+    pg.insertBefore(bar,pg.firstChild);
+    bar.querySelector('#vgAdmOut').addEventListener('click',function(){logout(false)});
+  }
+  var w=$('vgAdmWho');
+  var t=S.full?(who()?S.name+' · Owner':'Owner'):(S.name+' · '+S.label);
+  if(w&&w.textContent!==t)w.textContent=t;
+}
+async function logout(silent){
+  if(!silent){var ok=await ask('Log out from the Admin Panel?');if(!ok)return}
+  var c=sb();
+  try{if(c)await c.auth.signOut({scope:'local'})}catch(e){try{if(c)await c.auth.signOut()}catch(x){}}
+  try{Object.keys(sessionStorage).forEach(function(k){if(k.indexOf('vgStaffOk:')===0)sessionStorage.removeItem(k)})}catch(e){}
+  try{localStorage.removeItem('vgAdminWho')}catch(e){}
+  location.reload();
+}
+
+/* ---------- keep the #admin app on the Admin Panel only ---------- */
+var lastWrap=null;
+function wrapShowPage(){
+  var f=window.showPage;
+  if(typeof f!=='function'||f===lastWrap)return;
+  var w=function(page,opts){
+    if(appMode()&&page!=='admin'){page='admin';opts=Object.assign({},opts||{},{fromHistory:true})}
+    return f.call(this,page,opts);
+  };
+  lastWrap=w;window.showPage=w;
+}
+function stayOnAdmin(){
+  if(!appMode()||typeof window.showPage!=='function')return;
+  if($('vgPinOv'))return;
+  var a=D.querySelector('.page.active');
+  if(a&&a.id==='page-admin')return;
+  try{if(window.vgStaffUnlocked&&window.vgStaffUnlocked('admin')&&window.__stvnOwnerAdminAuthorized===true)window.showPage('admin')}catch(e){}
+}
+
+/* ---------- Team access (inside Admin Login panel, owner only) ---------- */
+var T={rows:[],roles:{},loaded:false,loading:false,noTable:false,err:''};
+function pc(id){return '#vgTeamBox '+id}
+function gridHtml(prefix,perms){
+  return '<div class="vgTmGrid">'+PERMS.map(function(p){
+    var on=!!(perms&&perms[p.k]);
+    return '<label class="vgTmP'+(on?' on':'')+'"><input type="checkbox" data-k="'+p.k+'"'+(on?' checked':'')+'><span><b>'+p.e+' '+esc(p.l)+'</b><small>'+esc(p.d)+'</small></span></label>';
+  }).join('')+'</div>';
+}
+function presetHtml(sel){
+  return '<select class="vgTmSel">'+PRESETS.map(function(p){return '<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+esc(p.l)+'</option>'}).join('')+'</select>';
+}
+function readGrid(root){var o={};ALL.forEach(function(k){var i=root.querySelector('input[data-k="'+k+'"]');o[k]=!!(i&&i.checked)});return o}
+function paintGrid(root,perms){
+  ALL.forEach(function(k){var i=root.querySelector('input[data-k="'+k+'"]');if(i){i.checked=!!perms[k];i.closest('label').classList.toggle('on',!!perms[k])}});
+}
+function presetKeys(id){var p=PRESETS.filter(function(x){return x.id===id})[0];var o={};ALL.forEach(function(k){o[k]=!!(p&&p.keys.indexOf(k)>=0)});return o}
+function detectPreset(perms){
+  var on=ALL.filter(function(k){return perms[k]}).sort().join(',');
+  for(var i=0;i<PRESETS.length-1;i++){if(PRESETS[i].keys.slice().sort().join(',')===on)return PRESETS[i].id}
+  return 'custom';
+}
+function ensureTeam(){
+  var sec=$('vgAdminLoginSection');if(!sec||$('vgTeamBox'))return;
+  var box=D.createElement('div');box.id='vgTeamBox';
+  box.innerHTML='<hr><h3 style="font-size:15px;margin:0 0 2px">👥 Team access & roles</h3>'
+   +'<small>Give a staff member their own mobile number + PIN and choose exactly what they can open. They sign in with the <b>#admin</b> link and see only the Admin Panel. You (owner) always keep full access.</small>'
+   +'<div id="vgTmNote"></div>'
+   +'<div id="vgTmForm">'
+   +'<input id="vgTmName" placeholder="Staff name" maxlength="60" autocomplete="off">'
+   +'<input id="vgTmPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Staff mobile number (10 digit)" autocomplete="off">'
+   +'<input id="vgTmPin" inputmode="numeric" maxlength="4" placeholder="PIN (4 digit)" autocomplete="off">'
+   +'<small style="margin-top:10px">Role</small>'+presetHtml('manager').replace('class="vgTmSel"','class="vgTmSel" id="vgTmPreset"')
+   +'<div id="vgTmPerms">'+gridHtml('n',presetKeys('manager'))+'</div>'
+   +'<div class="row"><button type="button" class="b" data-tm="add">➕ Give access</button></div>'
+   +'<div id="vgTmMsg" class="admin-small" style="margin-top:6px" role="status"></div></div>'
+   +'<div id="vgTmList"></div>';
+  var hr=sec.querySelector('hr');
+  if(hr)sec.insertBefore(box,hr);else sec.appendChild(box);
+  box.addEventListener('click',onTeamClick);
+  box.addEventListener('change',onTeamChange);
+}
+function tmMsg(t,ok){var m=$('vgTmMsg');if(m){m.textContent=t||'';m.style.color=ok?'#166534':'#b91c1c'}}
+function onTeamChange(e){
+  var t=e.target;
+  if(t.matches&&t.matches('.vgTmSel')){
+    var root=t.closest('[data-tmroot]')||$('vgTmForm');
+    var grid=root.querySelector('.vgTmGrid').parentNode;
+    if(t.value!=='custom')paintGrid(grid,presetKeys(t.value));
+  }else if(t.matches&&t.matches('input[data-k]')){
+    var lab=t.closest('label');if(lab)lab.classList.toggle('on',t.checked);
+    var root2=t.closest('[data-tmroot]')||$('vgTmForm');
+    var sel=root2.querySelector('.vgTmSel');
+    if(sel)sel.value=detectPreset(readGrid(root2.querySelector('.vgTmGrid').parentNode));
+  }
+}
+async function loadTeam(){
+  var c=sb();if(!c||T.loading)return;T.loading=true;
+  try{
+    var a=await c.from('vg_staff_access').select('*').eq('role','admin').order('created_at',{ascending:false});
+    var note=$('vgTmNote');
+    if(a.error){
+      if(note)note.innerHTML='<div class="vgTmWarn">'+esc(denied(a.error)?'⚠️ Permission denied. Run staff_access_permissions.sql in Supabase SQL Editor.':missing(a.error)?'⚠️ Run staff_access.sql and staff_phone_login.sql in Supabase first.':a.error.message)+'</div>';
+      return;
+    }
+    var r=await c.from('vg_admin_roles').select('*');
+    T.noTable=!!r.error&&missing(r.error);
+    if(r.error&&!T.noTable){if(note)note.innerHTML='<div class="vgTmWarn">'+esc(r.error.message)+'</div>';return}
+    T.roles={};(r.data||[]).forEach(function(x){T.roles[x.phone]=x});
+    T.rows=(a.data||[]);T.loaded=true;
+    if(note)note.innerHTML=T.noTable?'<div class="vgTmWarn">⚠️ Roles table is not set up yet. Run <b>admin_roles.sql</b> in the Supabase SQL Editor, then reopen this panel. Until then you cannot add team members (this keeps their access from ever being unlimited by mistake).</div>':'';
+    var add=$('vgTmForm');if(add)add.style.opacity=T.noTable?'.45':'';
+    paintTeam();
+  }catch(e){var n=$('vgTmNote');if(n)n.innerHTML='<div class="vgTmWarn">'+esc(e.message||'Could not load team')+'</div>'}
+  finally{T.loading=false}
+}
+function paintTeam(){
+  var l=$('vgTmList');if(!l)return;
+  var html='';
+  T.rows.forEach(function(x){
+    var owner=/^owner$/i.test(String(x.name||'').trim());
+    var role=T.roles[x.phone];
+    var perms=role?permsOf(role):null;
+    var locked=x.locked_until&&new Date(x.locked_until)>new Date();
+    html+='<div class="st" data-ph="'+esc(x.phone)+'" data-id="'+esc(x.id)+'" data-tmroot="1">'
+      +'<b>'+(owner?'👑 ':'')+esc(x.name||'Staff')+'</b><span class="tag'+(x.active===false?' off':'')+'">'+(x.active===false?'⛔ Blocked':'✅ Active')+'</span><br>'
+      +'<small>📱 '+esc(x.phone||'—')+' · '+(x.pin_hash?'🔑 PIN set':'⚠️ PIN missing')+(locked?' · 🔒 Locked':'')+'</small>'
+      +'<div class="vgTmChips">'+(owner?'Owner — full access':esc(role?permLabels(perms):'⚠️ Role not set (treated as owner access) — edit to restrict'))+'</div>';
+    if(!owner){
+      html+='<div class="row"><button type="button" class="b s" data-tm="edit">✏️ Access</button><button type="button" class="b s" data-tm="pin">🔑 PIN</button><button type="button" class="b s" data-tm="tg">'+(x.active===false?'✅ Unblock':'⛔ Block')+'</button><button type="button" class="b r" data-tm="del">🗑️</button></div>'
+        +'<div class="vgTmEdit" data-tmedit hidden>'+presetHtml(role?(role.preset||detectPreset(perms||{})):'manager')+gridHtml('e',perms||presetKeys('manager'))+'<div class="row"><button type="button" class="b" data-tm="editsave">💾 Save access</button></div></div>'
+        +'<div class="row" data-tmpin hidden><input inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" style="flex:1;margin:0"><button type="button" class="b" data-tm="pinsave">Save</button></div>';
+    }
+    html+='</div>';
+  });
+  l.innerHTML=html||'<div class="admin-small" style="margin-top:8px">No admin entries yet.</div>';
+}
+function permsOf(role){var p=role&&role.perms;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){p={}}}return p||{}}
+function rowFor(el){var r=el.closest('[data-ph]');if(!r)return null;var ph=r.getAttribute('data-ph');return {el:r,ph:ph,row:T.rows.filter(function(x){return x.phone===ph})[0]}}
+async function saveRole(c,phone,name,preset,perms){
+  return c.from('vg_admin_roles').upsert({phone:phone,name:name,preset:preset,perms:perms,updated_at:new Date().toISOString()},{onConflict:'phone'});
+}
+function rpcErr(r){var d=r.data||{},e=r.error?r.error.message:d.error;var m={bad_phone:'Enter a valid 10-digit mobile number.',bad_pin:'Invalid PIN format.',phone_in_use:'This number is already used by another entry.',not_owner:'Only the owner can do this.'};return '❌ '+(m[e]||e||'Could not save')}
+async function onTeamClick(e){
+  var t=e.target.closest('[data-tm]');if(!t)return;
+  var a=t.getAttribute('data-tm'),c=sb();if(!c)return;
+  if(t.disabled)return;
+  if(a==='add'){
+    if(T.noTable)return tmMsg('❌ Run admin_roles.sql in Supabase first.');
+    var n=$('vgTmName').value.trim(),m=$('vgTmPhone').value.replace(/\D/g,''),p=$('vgTmPin').value.trim();
+    var form=$('vgTmForm'),perms=readGrid($('vgTmPerms')),preset=$('vgTmPreset').value;
+    if(!n)return tmMsg('❌ Enter the staff name.');
+    if(/^owner$/i.test(n))return tmMsg('❌ Please use a different name.');
+    if(!/^[6-9][0-9]{9}$/.test(m))return tmMsg('❌ Enter a valid 10-digit mobile number.');
+    if(!/^\d{4}$/.test(p))return tmMsg('❌ PIN must be exactly 4 digits.');
+    if(!ALL.some(function(k){return perms[k]}))return tmMsg('❌ Select at least one section.');
+    t.disabled=true;tmMsg('Saving…',true);
+    try{
+      var ex=await c.from('vg_staff_access').select('id,name').eq('role','admin').eq('phone',m).maybeSingle();
+      if(ex.error)throw ex.error;
+      if(ex.data){tmMsg('❌ This number already has Admin access. Use ✏️ Access to change it.');return}
+      var s1=await saveRole(c,m,n,preset,perms); /* role first, so a login can never exist without limits */
+      if(s1.error){tmMsg('❌ '+(missing(s1.error)?'Run admin_roles.sql in Supabase first.':denied(s1.error)?'Permission denied for roles table. Run admin_roles.sql.':s1.error.message));return}
+      var r=await c.rpc('vg_staff_owner_save_phone',{p_role:'admin',p_phone:m,p_name:n,p_pin:p+'00'});
+      if(r.error||!r.data||!r.data.ok){
+        try{await c.from('vg_admin_roles').delete().eq('phone',m)}catch(x){}
+        tmMsg(rpcErr(r));return;
+      }
+      $('vgTmName').value='';$('vgTmPhone').value='';$('vgTmPin').value='';
+      $('vgTmPreset').value='manager';paintGrid($('vgTmPerms'),presetKeys('manager'));
+      tmMsg('✅ '+n+' can now sign in at the #admin link with '+m+' and the PIN you set.',true);
+      await loadTeam();
+    }catch(x){tmMsg('❌ '+(x&&x.message||'Could not save'))}
+    finally{t.disabled=false}
+    return;
+  }
+  var ctx=rowFor(t);if(!ctx||!ctx.row)return;
+  var row=ctx.row;
+  if(a==='edit'){var ed=ctx.el.querySelector('[data-tmedit]');if(ed)ed.hidden=!ed.hidden}
+  else if(a==='pin'){var pr=ctx.el.querySelector('[data-tmpin]');if(pr)pr.hidden=!pr.hidden}
+  else if(a==='editsave'){
+    var ed2=ctx.el.querySelector('[data-tmedit]');
+    var pm=readGrid(ed2),pre=ed2.querySelector('.vgTmSel').value;
+    if(!ALL.some(function(k){return pm[k]}))return tmMsg('❌ Select at least one section.');
+    t.disabled=true;
+    var s=await saveRole(c,row.phone,row.name,pre,pm);
+    t.disabled=false;
+    if(s.error)return tmMsg('❌ '+s.error.message);
+    tmMsg('✅ Access updated for '+row.name+'. It applies within a minute, even if they are signed in.',true);loadTeam();
+  }else if(a==='pinsave'){
+    var inp=ctx.el.querySelector('[data-tmpin] input'),pv=inp.value.trim();
+    if(!/^\d{4}$/.test(pv))return tmMsg('❌ PIN must be exactly 4 digits.');
+    var r2=await c.rpc('vg_staff_owner_save_phone',{p_role:'admin',p_phone:row.phone,p_name:row.name,p_pin:pv+'00'});
+    if(r2.error||!r2.data||!r2.data.ok)return tmMsg(rpcErr(r2));
+    inp.value='';tmMsg('✅ PIN updated.',true);loadTeam();
+  }else if(a==='tg'){
+    var r3=await c.from('vg_staff_access').update({active:row.active===false,failed_attempts:0,locked_until:null}).eq('id',row.id);
+    if(r3.error)return tmMsg('❌ '+(denied(r3.error)?'Permission denied. Run staff_access_permissions.sql.':r3.error.message));
+    loadTeam();
+  }else if(a==='del'){
+    var okk=await ask('Remove '+(row.name||row.phone)+' completely? They will not be able to sign in.');if(!okk)return;
+    var r4=await c.from('vg_staff_access').delete().eq('id',row.id);
+    if(r4.error)return tmMsg('❌ '+(denied(r4.error)?'Permission denied. Run staff_access_permissions.sql.':r4.error.message));
+    try{await c.from('vg_admin_roles').delete().eq('phone',row.phone)}catch(x){}
+    loadTeam();
+  }
+}
+var teamWasHidden=true;
+function teamTick(){
+  ensureTeam();
+  var sec=$('vgAdminLoginSection');
+  if(!sec||!$('vgTeamBox'))return;
+  var open=!sec.hidden;
+  if(open&&teamWasHidden)loadTeam();
+  teamWasHidden=!open;
+}
+
+/* ---------- boot ---------- */
+if(who())setClass('vg-perm-wait',true);
+window.vgAdmPermsRefresh=function(){if(who())setClass('vg-perm-wait',true);return resolve(true)};
+window.vgAdmWho=function(){return {staff:!!who(),full:S.full,perms:S.perms,name:S.name}};
+window.vgAdmLogout=logout;
+function tick(){
+  try{wrapShowPage();ensureBar();teamTick();resolve(false);stayOnAdmin()}catch(e){console.warn('vg admin shell',e)}
+}
+setInterval(tick,1500);
+D.addEventListener('visibilitychange',function(){if(!D.hidden)resolve(true)});
+window.addEventListener('storage',function(e){if(e.key==='vgAdminWho')resolve(true)});
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',tick);else tick();
+})();
+</script>
+
 <script id="vg-web-push-client">
 (function(){
   "use strict";
